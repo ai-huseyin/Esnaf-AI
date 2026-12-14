@@ -1,0 +1,33 @@
+# ESNAF AI - Sabit Sürümlü Bağımlılıklar (Python 3.11.9)
+
+# Backend & API
+fastapi==0.115.6
+uvicorn==0.34.0
+pydantic==2.10.3
+
+# Veritabanı & ORM (MySQL 8.0.40)
+SQLAlchemy==2.0.36
+PyMySQL==1.1.1
+
+# Veri İşleme & Makine Öğrenmesi
+pandas==2.2.3
+numpy==2.1.3
+scikit-learn==1.6.0
+joblib==1.4.2
+
+# OCR & Görüntü İşleme (Tesseract OCR 5.4.0)
+pytesseract==0.3.13
+Pillow==11.0.0
+
+# Güvenlik & Ortam Yönetimi
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-dotenv==1.0.1
+
+# Raporlama (Excel & PDF)
+openpyxl==3.1.5
+reportlab==4.2.5
+
+# Test
+pytest==8.3.4
+httpx==0.28.1
