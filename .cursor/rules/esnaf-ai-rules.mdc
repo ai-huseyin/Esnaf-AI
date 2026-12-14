@@ -1,0 +1,39 @@
+---
+description: ESNAF AI projesi için zorunlu geliştirme, güvenlik, performans, UX ve front-end tasarım kuralları.
+alwaysApply: true
+---
+
+# ESNAF AI — Geliştirme ve Mimari Kuralları
+
+Bu kurallar, ESNAF AI projesinin tüm fazlarında (backend, veritabanı, ML/OCR servisleri ve frontend) tavizsiz uygulanır. Teknoloji sürümleri `PROJE_YOL_HARITASI.md` ve `requirements.txt` ile sabitlenmiştir; gerekmedikçe yeni bağımlılık eklenmez.
+
+---
+
+## 1. Güvenlik (Security)
+
+- **Çoklu İşletme Veri İzolasyonu (Multi-Tenancy):** Her tablo ve sorguda `business_id` izolasyonu zorunludur. Oturum açan kullanıcının `business_id` bilgisi JWT token'dan alınır; istemciden (request body/query) gelen `business_id` değerine asla güvenilmez. `business_id` filtresi olmadan hiçbir `SELECT`, `UPDATE` veya `DELETE` sorgusu çalıştırılmaz.
+- **Kimlik Doğrulama ve Parola Güvenliği:** Parolalar hiçbir koşulda düz metin (plaintext) saklanmaz veya loglanmaz; yalnızca `passlib[bcrypt]` (`1.7.4`) ile hashlenir. Oturumlar `python-jose` (`3.3.0`) ile üretilen süreli JWT (Access Token) ile korunur. Gizli anahtarlar (`SECRET_KEY`, DB şifreleri) kod içine gömülmez, `.env` üzerinden okunur.
+- **SQL Enjeksiyonu Koruması:** Ham string birleştirme (`f-string` veya `+` ile SQL) kesinlikle yasaktır. Tüm veritabanı işlemleri SQLAlchemy `2.0.36` ORM veya parametreli sorgularla yapılır.
+- **Rol Bazlı Erişim Kontrolü (RBAC):** İşletme Sahibi (`owner`) ve Personel (`staff`) rolleri ayrıştırılır. Finansal özetler, personel yönetimi, fiyat değiştirme ve silme gibi kritik işlemler yalnızca yetkili rollere açılır.
+- **Dosya Yükleme ve Girdi Doğrulama:** Tüm API girdileri Pydantic `2.10.3` şemalarıyla doğrulanır (negatif fiyat, negatif stok vb. engellenir). OCR ve belge yüklemelerinde yalnızca izin verilen uzantılar (`.jpg`, `.jpeg`, `.png`, `.webp`) ve maksimum dosya boyutu (5 MB) sunucu tarafında kontrol edilir; dosya adları sanitize edilerek güvenli dizine kaydedilir.
+
+## 2. Performans ve Hız (Performance & Speed)
+
+- **Veritabanı İndeksleme:** MySQL `8.0.40` üzerinde sık filtrelenen ve birleştirilen sütunlara (`business_id`, `product_id`, `customer_id`, `sale_date`, `created_at`, `category_id`) mutlaka indeks tanımlanır.
+- **Sayfalama (Pagination) ve Seçici Sorgu:** Liste dönen tüm API uçları `limit` ve `offset` (veya sayfa numarası) parametreleriyle sayfalanır; tek seferde tüm tabloyu belleğe çeken sorgular yazılmaz. N+1 sorgu problemine karşı SQLAlchemy `joinedload` / `selectinload` kullanılır.
+- **ML Model Önbellekleme:** Scikit-learn `1.6.0` modelleri her API isteğinde sıfırdan eğitilmez. Eğitilen modeller `joblib` (`1.4.2`) ile diske kaydedilir ve bellekte önbellekli (cached) olarak servis edilir; yalnızca yeni veri biriktiğinde veya tetiklendiğinde yeniden eğitilir.
+- **Asenkron I/O ve İstek Optimizasyonu:** FastAPI `0.115.6` uçları I/O yoğun işlemlerde asenkron yapıyı korur. Frontend tarafında arama ve filtreleme alanlarında `debounce` uygulanır; gereksiz tekrarlı API çağrılarından kaçınılır.
+
+## 3. Kullanıcı Deneyimi (UX)
+
+- **Esnaf Dostu Sade Türkçe:** Teknik jargon, ham HTTP durum kodları veya Python/SQL hata mesajları kullanıcıya gösterilmez. Tüm etiketler, uyarılar ve hata mesajları esnafın günlük diline uygun, açık ve yönlendirici Türkçe ile yazılır (örn. *"Yetersiz stok: Bu üründen yalnızca 3 adet kaldı."*).
+- **Anlık Geri Bildirim ve Yüklenme Durumları:** Form gönderimleri, OCR fiş taramaları, ML tahminleri ve rapor indirme işlemlerinde mutlaka yüklenme göstergesi (spinner veya skeleton) ve işlem sonucu bildirimi (toast: başarı/uyarı/hata) sunulur; çift tıklamayı önlemek için butonlar işlem süresince devre dışı bırakılır.
+- **Yönlendirici Boş Durumlar (Empty States):** Henüz ürün, satış veya müşteri eklenmemiş ekranlarda boş beyaz/koyu alan bırakılmaz; kullanıcıyı ilk aksiyona yönlendiren açıklayıcı bir mesaj ve eylem butonu (örn. *"Henüz ürün eklemediniz — İlk Ürünü Ekle"*) gösterilir.
+- **En Fazla 2 Tık Kuralı:** Esnafın gün içinde en sık yaptığı işlemlere (Hızlı Satış, Stok Güncelleme, Gider/Fiş Ekleme) ana panelden en fazla 2 tıkla ulaşılabilmelidir.
+
+## 4. Front-End Tasarım Kalitesi
+
+- **Koyu Mod (Dark Mode) Öncelikli Modern Arayüz:** Uzun süre ekran başında çalışan esnafın gözünü yormayan, yüksek kontrastlı ama yumuşak tonlu koyu tema varsayılan olarak uygulanır. Kart tabanlı, ferah ve karmaşadan uzak bir dashboard düzeni kurulur.
+- **CSS Değişkenleri (`:root`) ile Tasarım Sistemi:** Tüm renk paleti, yazı tipi boyutları, kenarlık yarıçapları, gölgeler ve boşluklar (spacing) `:root` CSS değişkenleri üzerinden merkezi olarak yönetilir; rastgele (hardcoded) renk kodu kullanılmaz.
+- **Tam Duyarlı (Responsive) Yapı:** Masaüstü, tablet ve mobil cihazlarda yatay taşma (horizontal overflow) olmadan, kırılmadan çalışan esnek Grid/Flexbox düzeni kullanılır. Mobilde kenar menü (sidebar) kolay erişilebilir çekmece (drawer) yapısına dönüşür.
+- **Anlamlı Görsel Renk Hiyerarşisi:** Kritik stok, zarar, gecikmiş ödeme veya harcama anomalisi gibi acil durumlar kırmızı; yaklaşan uyarılar sarı/turuncu; sağlıklı kâr ve yeterli stok durumları yeşil rozet ve göstergelerle net biçimde ayrıştırılır.
