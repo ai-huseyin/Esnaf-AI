@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESNAF AI — Müşteri Yönetimi ve Geçmişi</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="dashboard-page">
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-badge">ESNAF AI</div>
+      <nav class="topbar-nav" aria-label="Ana Modüller">
+        <a href="/products" class="nav-link">Ürünler &amp; Stok</a>
+        <a href="/sales" class="nav-link">Hızlı Satış</a>
+        <a href="/customers" class="nav-link is-active">Müşteriler</a>
+      </nav>
+    </div>
+
+    <div class="topbar-user">
+      <div class="topbar-meta">
+        <strong id="nav-business-name">Yükleniyor...</strong>
+        <span id="nav-user-name">-</span>
+      </div>
+      <span id="nav-user-role" class="role-badge">-</span>
+      <button id="nav-logout-btn" type="button" class="btn btn-secondary btn-sm">
+        Çıkış Yap
+      </button>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+    <section class="page-header">
+      <div>
+        <h1>Müşteri Profilleri ve Alışveriş Geçmişi</h1>
+        <p>Müşterilerinizi yönetin, toplam harcamalarını ve en çok tercih ettikleri ürünleri görün.</p>
+      </div>
+      <div class="header-actions">
+        <a href="/sales" class="btn btn-secondary btn-sm">Hızlı Satışa Git</a>
+        <button id="btn-new-customer" type="button" class="btn btn-primary btn-sm">
+          + Yeni Müşteri Ekle
+        </button>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <article class="kpi-card kpi-card--accent">
+        <span class="kpi-label">Kayıtlı Aktif Müşteri</span>
+        <strong id="kpi-customer-total" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Sayfadaki Toplam İşlem</span>
+        <strong id="kpi-customer-orders" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Sayfadaki Toplam Harcama</span>
+        <strong id="kpi-customer-revenue" class="kpi-value">0,00 ₺</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Hızlı İşlem</span>
+        <a href="/sales" class="btn btn-primary btn-sm" style="margin-top: 6px; width: fit-content;">
+          Kasa / Satış Aç
+        </a>
+      </article>
+    </section>
+
+    <section class="toolbar-card" style="grid-template-columns: 1fr auto;">
+      <div class="form-group">
+        <label for="customer-search-input">Müşteri Ara (Ad, Telefon veya E-posta)</label>
+        <input
+          id="customer-search-input"
+          type="search"
+          placeholder="Örn: Ahmet, 0532..."
+          autocomplete="off"
+        />
+      </div>
+      <button id="btn-reset-customer-search" type="button" class="btn btn-secondary btn-sm">
+        Temizle
+      </button>
+    </section>
+
+    <section class="table-card">
+      <div id="customers-empty" class="empty-state hidden">
+        <h3>Henüz müşteri eklemediniz</h3>
+        <p>Müşteri profilleri oluşturarak alışveriş geçmişini ve favori ürünleri takip edebilirsiniz.</p>
+        <button id="btn-empty-new-customer" type="button" class="btn btn-primary btn-sm">
+          + İlk Müşteriyi Ekle
+        </button>
+      </div>
+
+      <div id="customers-table-wrapper" class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Müşteri</th>
+              <th>Telefon / E-posta</th>
+              <th>Alışveriş Sayısı</th>
+              <th>Toplam Harcama</th>
+              <th>Son Alışveriş</th>
+              <th>İşlemler</th>
+            </tr>
+          </thead>
+          <tbody id="customers-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span id="customers-pagination-info" class="text-muted">0 müşteri</span>
+        <div class="pagination-controls">
+          <button id="btn-cust-prev" type="button" class="btn btn-secondary btn-sm">Önceki</button>
+          <button id="btn-cust-next" type="button" class="btn btn-secondary btn-sm">Sonraki</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Müşteri Ekle / Düzenle Modalı -->
+  <div id="customer-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="customer-modal-title">Yeni Müşteri Ekle</h2>
+        <button type="button" class="modal-close" data-close-modal="customer-modal">&times;</button>
+      </div>
+      <form id="customer-form" class="auth-form" novalidate>
+        <input id="customer-id" type="hidden" />
+        <div class="form-group">
+          <label for="customer-full-name">Ad Soyad *</label>
+          <input id="customer-full-name" type="text" required placeholder="Örn: Fatma Demir" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="customer-phone">Telefon</label>
+            <input id="customer-phone" type="tel" placeholder="05XX XXX XX XX" />
+          </div>
+          <div class="form-group">
+            <label for="customer-email">E-posta</label>
+            <input id="customer-email" type="email" placeholder="ornek@mail.com" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="customer-notes">Notlar</label>
+          <input id="customer-notes" type="text" maxlength="255" placeholder="Örn: Düzenli kahve müşterisi" />
+        </div>
+        <button id="customer-submit-btn" type="submit" class="btn btn-primary">Kaydet</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Müşteri Geçmişi ve En Çok Tercih Edilen Ürünler Modalı -->
+  <div id="history-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card modal-card--wide">
+      <div class="modal-header">
+        <h2 id="history-modal-title">Müşteri Geçmişi</h2>
+        <button type="button" class="modal-close" data-close-modal="history-modal">&times;</button>
+      </div>
+      <div id="history-modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/static/js/customers.js"></script>
+</body>
+</html>

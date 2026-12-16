@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESNAF AI — Hızlı Satış (Sepet)</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="dashboard-page">
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-badge">ESNAF AI</div>
+      <nav class="topbar-nav" aria-label="Ana Modüller">
+        <a href="/products" class="nav-link">Ürünler &amp; Stok</a>
+        <a href="/sales" class="nav-link is-active">Hızlı Satış</a>
+        <a href="/customers" class="nav-link">Müşteriler</a>
+      </nav>
+    </div>
+
+    <div class="topbar-user">
+      <div class="topbar-meta">
+        <strong id="nav-business-name">Yükleniyor...</strong>
+        <span id="nav-user-name">-</span>
+      </div>
+      <span id="nav-user-role" class="role-badge">-</span>
+      <button id="nav-logout-btn" type="button" class="btn btn-secondary btn-sm">
+        Çıkış Yap
+      </button>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+    <section class="page-header">
+      <div>
+        <h1>Hızlı Satış (Kasa &amp; Sepet)</h1>
+        <p>Ürünleri tek tıkla sepete ekleyin, müşteri seçin ve stoktan anında düşüm yapın.</p>
+      </div>
+      <div class="header-actions">
+        <a href="/customers" class="btn btn-secondary btn-sm">Müşteri Listesi</a>
+        <button id="btn-quick-customer" type="button" class="btn btn-secondary btn-sm">
+          + Hızlı Müşteri Ekle
+        </button>
+      </div>
+    </section>
+
+    <section class="pos-layout">
+      <!-- Sol: Ürün Kataloğu -->
+      <div class="pos-catalog-card">
+        <div class="form-group">
+          <label for="pos-search-input">Ürün Ara (Ad, Stok Kodu veya Barkod)</label>
+          <input
+            id="pos-search-input"
+            type="search"
+            placeholder="Örn: Çay, Kahve, 869..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div id="pos-products-empty" class="empty-state hidden">
+          <h3>Satışa uygun ürün bulunamadı</h3>
+          <p>Önce Ürünler &amp; Stok ekranından aktif ürün ekleyin veya aramanızı değiştirin.</p>
+          <a href="/products" class="btn btn-primary btn-sm">Ürünlere Git</a>
+        </div>
+
+        <div id="pos-product-grid" class="pos-product-grid"></div>
+      </div>
+
+      <!-- Sağ: Sepet -->
+      <aside class="pos-cart-card">
+        <div class="modal-header" style="margin-bottom: 0;">
+          <h2>Satış Sepeti</h2>
+          <button id="btn-clear-cart" type="button" class="btn btn-secondary btn-sm">
+            Temizle
+          </button>
+        </div>
+
+        <div class="form-group">
+          <label for="cart-customer">Müşteri (Opsiyonel)</label>
+          <select id="cart-customer">
+            <option value="">Perakende / Kayıtsız Müşteri</option>
+          </select>
+        </div>
+
+        <div id="cart-empty" class="empty-state" style="padding: 18px;">
+          <h3>Sepetiniz boş</h3>
+          <p>Soldaki ürünlerden birine tıklayarak sepete ekleyin.</p>
+        </div>
+
+        <div id="cart-items" class="cart-items hidden"></div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cart-payment-method">Ödeme Yöntemi</label>
+            <select id="cart-payment-method">
+              <option value="cash">Nakit</option>
+              <option value="card">Kredi / Banka Kartı</option>
+              <option value="transfer">Havale / EFT</option>
+              <option value="credit">Veresiye</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cart-discount">İndirim (₺)</label>
+            <input id="cart-discount" type="number" min="0" step="0.01" value="0" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="cart-note">Satış Notu (Opsiyonel)</label>
+          <input id="cart-note" type="text" maxlength="255" placeholder="Örn: Paket servis" />
+        </div>
+
+        <div class="cart-summary">
+          <div class="cart-summary-row">
+            <span>Ara Toplam</span>
+            <strong id="cart-subtotal">0,00 ₺</strong>
+          </div>
+          <div class="cart-summary-row">
+            <span>İndirim</span>
+            <strong id="cart-discount-display">0,00 ₺</strong>
+          </div>
+          <div class="cart-summary-row cart-summary-row--total">
+            <span>Genel Toplam</span>
+            <strong id="cart-total">0,00 ₺</strong>
+          </div>
+        </div>
+
+        <button id="btn-complete-sale" type="button" class="btn btn-primary" disabled>
+          Satışı Tamamla
+        </button>
+      </aside>
+    </section>
+
+    <!-- Son Satışlar -->
+    <section class="table-card">
+      <div class="modal-header">
+        <h2>Son Satış İşlemleri</h2>
+        <span id="sales-revenue-badge" class="badge badge--normal">Toplam Ciro: 0,00 ₺</span>
+      </div>
+
+      <div id="sales-empty" class="empty-state hidden">
+        <h3>Henüz satış kaydı yok</h3>
+        <p>İlk hızlı satışınızı yaptığınızda işlemler ve fiş detayları burada listelenecek.</p>
+      </div>
+
+      <div id="sales-table-wrapper" class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Fiş No</th>
+              <th>Tarih</th>
+              <th>Müşteri</th>
+              <th>Ödeme</th>
+              <th>Kalemler</th>
+              <th>Tutar</th>
+              <th>İşlem</th>
+            </tr>
+          </thead>
+          <tbody id="sales-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span id="sales-pagination-info" class="text-muted">0 satış</span>
+        <div class="pagination-controls">
+          <button id="btn-sales-prev" type="button" class="btn btn-secondary btn-sm">Önceki</button>
+          <button id="btn-sales-next" type="button" class="btn btn-secondary btn-sm">Sonraki</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Hızlı Müşteri Modalı -->
+  <div id="quick-customer-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Hızlı Müşteri Ekle</h2>
+        <button type="button" class="modal-close" data-close-modal="quick-customer-modal">&times;</button>
+      </div>
+      <form id="quick-customer-form" class="auth-form" novalidate>
+        <div class="form-group">
+          <label for="qc-name">Ad Soyad *</label>
+          <input id="qc-name" type="text" required placeholder="Örn: Ahmet Yılmaz" />
+        </div>
+        <div class="form-group">
+          <label for="qc-phone">Telefon</label>
+          <input id="qc-phone" type="tel" placeholder="Örn: 0532 000 00 00" />
+        </div>
+        <button id="qc-submit-btn" type="submit" class="btn btn-primary">Müşteriyi Kaydet</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Satış Detay Modalı -->
+  <div id="sale-detail-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card modal-card--wide">
+      <div class="modal-header">
+        <h2 id="sale-detail-title">Satış Detayı</h2>
+        <button type="button" class="modal-close" data-close-modal="sale-detail-modal">&times;</button>
+      </div>
+      <div id="sale-detail-body"></div>
+    </div>
+  </div>
+
+  <script src="/static/js/sales.js"></script>
+</body>
+</html>
