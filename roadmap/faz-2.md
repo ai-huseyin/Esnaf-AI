@@ -10,13 +10,13 @@
 - `pytest` `8.3.4`, `httpx` `0.28.1`
 
 ## Adım Adım TODO Listesi
-- [ ] `categories`, `products` ve `stock_movements` ORM modellerini `business_id` ile tanımla.
-- [ ] `business_id`, `category_id`, `product_id` ve `created_at` sütunlarına indeks ekle.
-- [ ] Sayfalı (`limit`/`offset`) ve aramalı/filtreli ürün CRUD (`/api/products`) uçlarını yaz.
-- [ ] Silme işlemlerini veri bütünlüğü için `is_active=False` (soft delete) olarak uygula.
-- [ ] Kritik stok eşiği (`min_stock_level`) kontrolü ve kritik ürünleri dönen servisi yaz.
-- [ ] Stok giriş/çıkış hareket kaydı (`/api/stock/movements`) ve hareketsiz ürün raporunu geliştir.
-- [ ] Ürün ve Stok Yönetim ekranını (arama, kategori filtresi, yeşil/sarı/kırmızı stok rozetleri) tasarla.
+- [x] `categories`, `products` ve `stock_movements` ORM modellerini `business_id` ile tanımla.
+- [x] `business_id`, `category_id`, `product_id` ve `created_at` sütunlarına indeks ekle.
+- [x] Sayfalı (`limit`/`offset`) ve aramalı/filtreli ürün CRUD (`/api/products`) uçlarını yaz.
+- [x] Silme işlemlerini veri bütünlüğü için `is_active=False` (soft delete) olarak uygula.
+- [x] Kritik stok eşiği (`min_stock_level`) kontrolü ve kritik ürünleri dönen servisi yaz.
+- [x] Stok giriş/çıkış hareket kaydı (`/api/stock/movements`) ve hareketsiz ürün raporunu geliştir.
+- [x] Ürün ve Stok Yönetim ekranını (arama, kategori filtresi, yeşil/sarı/kırmızı stok rozetleri) tasarla.
 
 ## Bu Fazda Öncelenen İlkeler
 - **Güvenlik:** Tüm sorgular `business_id` ile filtrelenir; negatif fiyat ve negatif stok Pydantic ile engellenir.
@@ -25,6 +25,6 @@
 - **Ön Yüz Kalitesi:** Arama kutusunda `debounce` uygulanır, tablo ve kartlar mobilde kırılmadan görünür.
 
 ## Tamamlanma Kriteri (Test)
-- [ ] `pytest` ile ürün CRUD, soft delete, kritik stok listeleme ve tenant izolasyonu testleri geçer.
-- [ ] Arayüzde ürün ekleme, stok güncelleme ve kritik stok filtreleme sorunsuz çalışır.
-- [ ] Hareketsiz ürün raporu ve boş durum (empty state) görünümü doğrulanır.
+- [x] `pytest` ile ürün CRUD, soft delete, kritik stok listeleme ve tenant izolasyonu testleri geçer.
+- [x] Arayüzde ürün ekleme, stok güncelleme ve kritik stok filtreleme sorunsuz çalışır.
+- [x] Hareketsiz ürün raporu ve boş durum (empty state) görünümü doğrulanır.

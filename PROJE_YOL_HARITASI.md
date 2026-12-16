@@ -83,11 +83,11 @@ Tüm fazlarda ve `.cursor/rules/esnaf-ai-rules.mdc` kural dosyasında aşağıda
 
 ### 🔹 Faz 2: Ürün Yönetimi ve Akıllı Stok Takip Modülü
 > Detaylı faz dosyası: [`roadmap/faz-2.md`](roadmap/faz-2.md)
-- [ ] `categories`, `products` ve `stock_movements` tablolarının ilişkisel olarak tasarlanması.
-- [ ] Ürün ekleme, düzenleme, silme (soft delete) ve sayfalı/filtreli listeleme CRUD API uçlarının yazılması.
-- [ ] Kritik stok eşiği tanımlama ve stok eşiğinin altına düşen ürünleri otomatik tespit eden servisin geliştirilmesi.
-- [ ] Stok giriş/çıkış hareket kayıtlarının tutulması ve uzun süredir satılmayan (hareketsiz) ürünlerin raporlanması.
-- [ ] Ürün ve Stok Yönetim ekranının (arama, filtreleme, kritik stok renk rozetleri) geliştirilmesi.
+- [x] `categories`, `products` ve `stock_movements` tablolarının ilişkisel olarak tasarlanması.
+- [x] Ürün ekleme, düzenleme, silme (soft delete) ve sayfalı/filtreli listeleme CRUD API uçlarının yazılması.
+- [x] Kritik stok eşiği tanımlama ve stok eşiğinin altına düşen ürünleri otomatik tespit eden servisin geliştirilmesi.
+- [x] Stok giriş/çıkış hareket kayıtlarının tutulması ve uzun süredir satılmayan (hareketsiz) ürünlerin raporlanması.
+- [x] Ürün ve Stok Yönetim ekranının (arama, filtreleme, kritik stok renk rozetleri) geliştirilmesi.
 
 ### 🔹 Faz 3: Satış Yönetimi ve Müşteri Takip Modülü
 > Detaylı faz dosyası: [`roadmap/faz-3.md`](roadmap/faz-3.md)
