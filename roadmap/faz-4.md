@@ -11,13 +11,13 @@
 - `pytest` `8.3.4`, `httpx` `0.28.1`
 
 ## Adım Adım TODO Listesi
-- [ ] `expenses` (kira, fatura, tedarik, personel vb.) ve `cash_flow_logs` ORM modellerini oluştur.
-- [ ] `expenses.business_id`, `expenses.expense_date` ve `cash_flow_logs.created_at` indekslerini ekle.
-- [ ] Gider ekleme/listeleme (`/api/expenses`) ve nakit akışı özet (`/api/finance/summary`) uçlarını yaz.
-- [ ] Günlük, haftalık ve aylık gelir-gider ile net kâr hesaplama servisini geliştir.
-- [ ] Ürün bazlı birim maliyet, satış fiyatı ve kâr marjı karşılaştırma ucunu yaz.
-- [ ] Önceki dönemlere göre değişim yüzdesi ve harcama anomalisi (z-skor/eşik) tespit servisini ekle.
-- [ ] Finans ve Gider Takip ekranını (kâr/zarar renk hiyerarşisi ve hızlı gider formu) tasarla.
+- [x] `expenses` (kira, fatura, tedarik, personel vb.) ve `cash_flow_logs` ORM modellerini oluştur.
+- [x] `expenses.business_id`, `expenses.expense_date` ve `cash_flow_logs.created_at` indekslerini ekle.
+- [x] Gider ekleme/listeleme (`/api/expenses`) ve nakit akışı özet (`/api/finance/summary`) uçlarını yaz.
+- [x] Günlük, haftalık ve aylık gelir-gider ile net kâr hesaplama servisini geliştir.
+- [x] Ürün bazlı birim maliyet, satış fiyatı ve kâr marjı karşılaştırma ucunu yaz.
+- [x] Önceki dönemlere göre değişim yüzdesi ve harcama anomalisi (z-skor/eşik) tespit servisini ekle.
+- [x] Finans ve Gider Takip ekranını (kâr/zarar renk hiyerarşisi ve hızlı gider formu) tasarla.
 
 ## Bu Fazda Öncelenen İlkeler
 - **Güvenlik:** Finansal özet ve gider silme işlemleri yalnızca `owner` rolüne ve `business_id` sahibine açıktır.
@@ -26,6 +26,6 @@
 - **Ön Yüz Kalitesi:** Koyu mod finans kartları `:root` değişkenleriyle tutarlı ve responsive olarak sunulur.
 
 ## Tamamlanma Kriteri (Test)
-- [ ] `pytest` ile net kâr hesabı, rol yetki kontrolü (`staff` kısıtı) ve anomali tespiti testleri geçer.
-- [ ] Finans ekranında gider eklendiğinde nakit akışı ve kâr özeti doğru güncellenir.
-- [ ] Ürün bazlı kâr marjı hesaplama ve dönem karşılaştırma yüzdeleri doğrulanır.
+- [x] `pytest` ile net kâr hesabı, rol yetki kontrolü (`staff` kısıtı) ve anomali tespiti testleri geçer.
+- [x] Finans ekranında gider eklendiğinde nakit akışı ve kâr özeti doğru güncellenir.
+- [x] Ürün bazlı kâr marjı hesaplama ve dönem karşılaştırma yüzdeleri doğrulanır.
