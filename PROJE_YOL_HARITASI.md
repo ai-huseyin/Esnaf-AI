@@ -73,13 +73,13 @@ Tüm fazlarda ve `.cursor/rules/esnaf-ai-rules.mdc` kural dosyasında aşağıda
 
 ### 🔹 Faz 1: Proje Altyapısı, MySQL Veritabanı Şeması ve Güvenli Kimlik Doğrulama
 > Detaylı faz dosyası: [`roadmap/faz-1.md`](roadmap/faz-1.md)
-- [ ] Proje klasör hiyerarşisinin, sanal ortamın (`venv`) ve sabit sürümlü `requirements.txt` dosyasının oluşturulması.
-- [ ] `.env`, `.env.example` ve `.gitignore` yapılandırmasının tamamlanması.
-- [ ] MySQL `8.0.40` bağlantısının SQLAlchemy `2.0.36` ile kurulması.
-- [ ] `businesses` ve `users` tablolarının oluşturulması, rol bazlı erişim (Sahip / Personel) altyapısının yazılması.
-- [ ] `bcrypt` parola hashleme + JWT tabanlı `/api/auth/register`, `/api/auth/login` ve `/api/auth/me` uçlarının geliştirilmesi.
-- [ ] `business_id` bazlı çoklu işletme veri izolasyonu (multi-tenancy) ara katmanının (dependency) yazılması.
-- [ ] Koyu mod destekli Giriş ve İşletme Kayıt ekranlarının hazırlanıp yerel ortamda test edilmesi.
+- [x] Proje klasör hiyerarşisinin, sanal ortamın (`venv`) ve sabit sürümlü `requirements.txt` dosyasının oluşturulması.
+- [x] `.env`, `.env.example` ve `.gitignore` yapılandırmasının tamamlanması.
+- [x] MySQL `8.0.40` bağlantısının SQLAlchemy `2.0.36` ile kurulması.
+- [x] `businesses` ve `users` tablolarının oluşturulması, rol bazlı erişim (Sahip / Personel) altyapısının yazılması.
+- [x] `bcrypt` parola hashleme + JWT tabanlı `/api/auth/register`, `/api/auth/login` ve `/api/auth/me` uçlarının geliştirilmesi.
+- [x] `business_id` bazlı çoklu işletme veri izolasyonu (multi-tenancy) ara katmanının (dependency) yazılması.
+- [x] Koyu mod destekli Giriş ve İşletme Kayıt ekranlarının hazırlanıp yerel ortamda test edilmesi.
 
 ### 🔹 Faz 2: Ürün Yönetimi ve Akıllı Stok Takip Modülü
 > Detaylı faz dosyası: [`roadmap/faz-2.md`](roadmap/faz-2.md)

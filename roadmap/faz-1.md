@@ -11,14 +11,14 @@ ESNAF AI projesinin klasör yapısını, veritabanı bağlantısını, çoklu i�
 - `pytest` `8.3.4`, `httpx` `0.28.1`
 
 ## Adım Adım TODO Listesi
-- [ ] `app/` (routers, models, schemas, services, core), `static/` ve `tests/` klasör hiyerarşisini oluştur.
-- [ ] `venv` kur ve `requirements.txt` paketlerini yükle; `.env.example` dosyasını hazırla.
-- [ ] `app/core/config.py` ve `app/core/database.py` ile MySQL `8.0.40` bağlantısını kur.
-- [ ] `businesses` ve `users` (`owner` / `staff` rolleri, `business_id` indeksi) ORM modellerini yaz.
-- [ ] `bcrypt` parola hashleme ve süreli JWT üretim/doğrulama yardımcılarını yaz.
-- [ ] `get_current_user` ve `business_id` izolasyon bağımlılığını (dependency) oluştur.
-- [ ] `/api/auth/register`, `/api/auth/login` ve `/api/auth/me` uçlarını geliştir.
-- [ ] Koyu mod (`:root` CSS değişkenli) Giriş ve İşletme Kayıt sayfalarını oluştur.
+- [x] `app/` (routers, models, schemas, services, core), `static/` ve `tests/` klasör hiyerarşisini oluştur.
+- [x] `venv` kur ve `requirements.txt` paketlerini yükle; `.env.example` dosyasını hazırla.
+- [x] `app/core/config.py` ve `app/core/database.py` ile MySQL `8.0.40` bağlantısını kur.
+- [x] `businesses` ve `users` (`owner` / `staff` rolleri, `business_id` indeksi) ORM modellerini yaz.
+- [x] `bcrypt` parola hashleme ve süreli JWT üretim/doğrulama yardımcılarını yaz.
+- [x] `get_current_user` ve `business_id` izolasyon bağımlılığını (dependency) oluştur.
+- [x] `/api/auth/register`, `/api/auth/login` ve `/api/auth/me` uçlarını geliştir.
+- [x] Koyu mod (`:root` CSS değişkenli) Giriş ve İşletme Kayıt sayfalarını oluştur.
 
 ## Bu Fazda Öncelenen İlkeler
 - **Güvenlik:** Parolalar yalnızca `bcrypt` ile hashlenir; `business_id` JWT'den okunur, `.env` gizli tutulur.
@@ -26,5 +26,5 @@ ESNAF AI projesinin klasör yapısını, veritabanı bağlantısını, çoklu i�
 - **UX & Tasarım:** Koyu modda sade Türkçe hata mesajları, yüklenme göstergesi ve responsive form düzeni.
 
 ## Tamamlanma Kriteri (Test)
-- [ ] `pytest` ile kayıt, giriş, hatalı parola (401) ve başka işletme verisine erişim engeli testleri geçer.
-- [ ] Uvicorn ayağa kalkar, tarayıcıdan kayıt ve giriş akışı hatasız çalışır.
+- [x] `pytest` ile kayıt, giriş, hatalı parola (401) ve başka işletme verisine erişim engeli testleri geçer.
+- [x] Uvicorn ayağa kalkar, tarayıcıdan kayıt ve giriş akışı hatasız çalışır.
