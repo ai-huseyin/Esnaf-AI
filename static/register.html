@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESNAF AI — Yeni İşletme Kaydı</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <main class="auth-wrapper auth-wrapper--wide">
+    <header class="brand-header">
+      <div class="brand-badge">ESNAF AI · Akıllı İşletme Yönetimi</div>
+      <h1>İşletmenizi Oluşturun</h1>
+      <p>Stok, satış, finans ve yapay zekâ destekli karar desteği tek panelde.</p>
+    </header>
+
+    <section class="card">
+      <h2 class="card-title">Yeni İşletme ve Yönetici Kaydı</h2>
+      <p class="card-subtitle">Temel işletme bilgilerinizi girerek hemen başlayın.</p>
+
+      <form id="register-form" class="form-grid form-grid--two" novalidate>
+        <div class="form-group form-group--full">
+          <label for="business-name">İşletme Adı</label>
+          <input
+            id="business-name"
+            name="business_name"
+            type="text"
+            placeholder="Örn: Altun Market"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="sector">Sektör (İsteğe Bağlı)</label>
+          <input
+            id="sector"
+            name="sector"
+            type="text"
+            placeholder="Örn: Perakende / Gıda"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Telefon (İsteğe Bağlı)</label>
+          <input
+            id="phone"
+            name="phone"
+            type="tel"
+            placeholder="05XX XXX XX XX"
+          />
+        </div>
+
+        <div class="form-group form-group--full">
+          <label for="address">Adres (İsteğe Bağlı)</label>
+          <input
+            id="address"
+            name="address"
+            type="text"
+            placeholder="İlçe / İl"
+          />
+        </div>
+
+        <div class="form-group form-group--full">
+          <label for="full-name">Yetkili Ad Soyad</label>
+          <input
+            id="full-name"
+            name="full_name"
+            type="text"
+            placeholder="Örn: Ahmet Yılmaz"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="register-email">E-posta Adresi</label>
+          <input
+            id="register-email"
+            name="email"
+            type="email"
+            placeholder="ornek@isletme.com"
+            autocomplete="email"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="register-password">Parola (En az 6 karakter)</label>
+          <input
+            id="register-password"
+            name="password"
+            type="password"
+            placeholder="••••••••"
+            autocomplete="new-password"
+            minlength="6"
+            required
+          />
+        </div>
+
+        <div class="form-group form-group--full">
+          <button id="register-submit" type="submit" class="btn btn-primary">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>İşletmeyi Kaydet ve Başla</span>
+          </button>
+        </div>
+      </form>
+
+      <p class="auth-footer">
+        Zaten bir hesabınız var mı?
+        <a href="/login">Giriş Yap</a>
+      </p>
+    </section>
+  </main>
+
+  <script src="/static/js/auth.js"></script>
+</body>
+</html>

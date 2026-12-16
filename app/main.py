@@ -1,0 +1,78 @@
+"""ESNAF AI FastAPI application entry point."""
+
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from app.core.config import settings
+from app.core.database import Base, engine
+from app.models import Business, User  # noqa: F401 - register ORM metadata
+from app.routers.auth import router as auth_router
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+STATIC_DIR = BASE_DIR / "static"
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Initialize database tables on startup when database is reachable."""
+    Base.metadata.create_all(bind=engine)
+    yield
+
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    description="Yapay Zekâ Destekli Akıllı İşletme Yönetim ve Karar Destek Platformu",
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    _request: Request,
+    exc: RequestValidationError,
+) -> JSONResponse:
+    """Return user-friendly Turkish validation messages."""
+    first_error = exc.errors()[0] if exc.errors() else {}
+    msg = first_error.get("msg", "Girilen bilgiler geçersiz.")
+    if msg.startswith("Value error, "):
+        msg = msg.replace("Value error, ", "", 1)
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={"detail": msg},
+    )
+
+
+app.include_router(auth_router)
+
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+@app.get("/api/health", tags=["Sistem"])
+def health_check() -> dict[str, str]:
+    """Simple health check endpoint."""
+    return {"status": "ok", "app": settings.APP_NAME}
+
+
+@app.get("/", include_in_schema=False)
+def serve_index() -> FileResponse:
+    """Serve the main authentication / landing page."""
+    return FileResponse(str(STATIC_DIR / "index.html"))
+
+
+@app.get("/login", include_in_schema=False)
+def serve_login() -> FileResponse:
+    """Serve the login page."""
+    return FileResponse(str(STATIC_DIR / "index.html"))
+
+
+@app.get("/register", include_in_schema=False)
+def serve_register() -> FileResponse:
+    """Serve the business registration page."""
+    return FileResponse(str(STATIC_DIR / "register.html"))

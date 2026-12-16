@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESNAF AI — Giriş Yap</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <main class="auth-wrapper">
+    <header class="brand-header">
+      <div class="brand-badge">ESNAF AI · Akıllı İşletme Yönetimi</div>
+      <h1>Hoş Geldiniz</h1>
+      <p>İşletme verilerinize güvenli şekilde erişmek için giriş yapın.</p>
+    </header>
+
+    <section class="card">
+      <div id="login-section">
+        <h2 class="card-title">Hesaba Giriş Yap</h2>
+        <p class="card-subtitle">Kayıtlı e-posta adresiniz ve parolanızla devam edin.</p>
+
+        <form id="login-form" class="form-grid" novalidate>
+          <div class="form-group">
+            <label for="login-email">E-posta Adresi</label>
+            <input
+              id="login-email"
+              name="email"
+              type="email"
+              placeholder="ornek@isletme.com"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="login-password">Parola</label>
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              placeholder="••••••••"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+
+          <button id="login-submit" type="submit" class="btn btn-primary">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Giriş Yap</span>
+          </button>
+        </form>
+
+        <p class="auth-footer">
+          Henüz işletme hesabınız yok mu?
+          <a href="/register">Yeni İşletme Kaydı Oluştur</a>
+        </p>
+      </div>
+
+      <div id="session-panel" class="session-panel">
+        <h2 class="card-title">Aktif Oturum</h2>
+        <p class="card-subtitle">İşletme hesabınızla başarıyla giriş yaptınız.</p>
+
+        <div class="session-meta">
+          <div class="session-row">
+            <span>İşletme</span>
+            <strong id="session-business-name">-</strong>
+          </div>
+          <div class="session-row">
+            <span>Kullanıcı</span>
+            <strong id="session-user-name">-</strong>
+          </div>
+          <div class="session-row">
+            <span>Yetki</span>
+            <span id="session-user-role" class="role-badge">-</span>
+          </div>
+        </div>
+
+        <button id="logout-btn" type="button" class="btn btn-secondary">
+          Güvenli Çıkış Yap
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/js/auth.js"></script>
+</body>
+</html>
