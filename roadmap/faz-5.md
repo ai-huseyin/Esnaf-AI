@@ -11,13 +11,13 @@ Esnafın yüklediği fiş ve fatura görsellerinden otomatik olarak tarih, işle
 - `pytest` `8.3.4`, `httpx` `0.28.1`
 
 ## Adım Adım TODO Listesi
-- [ ] `receipts` ORM modelini ve `business_id` bazlı güvenli `uploads/` dizin yapısını kur.
-- [ ] Yalnızca `.jpg`, `.jpeg`, `.png`, `.webp` ve maks. 5 MB dosya kabul eden doğrulama katmanını yaz.
-- [ ] Pillow `11.0.0` ile gri tonlama, kontrast artırma ve gürültü azaltma ön işleme fonksiyonunu yaz.
-- [ ] `pytesseract` (`tur+eng`) ile metin çıkarma ve regex ile tarih, firma, toplam tutar ayrıştırma servisini kur.
-- [ ] `/api/receipts/scan` ve onay sonrası `/api/receipts/{id}/to-expense` uçlarını geliştir.
-- [ ] Metinsiz/bozuk görsellerde kullanıcıyı yormayan güvenli hata ve manuel düzenleme akışı ekle.
-- [ ] Sürükle-bırak destekli Fiş Yükleme, önizleme ve onay/düzenleme arayüzünü oluştur.
+- [x] `receipts` ORM modelini ve `business_id` bazlı güvenli `uploads/` dizin yapısını kur.
+- [x] Yalnızca `.jpg`, `.jpeg`, `.png`, `.webp` ve maks. 5 MB dosya kabul eden doğrulama katmanını yaz.
+- [x] Pillow `11.0.0` ile gri tonlama, kontrast artırma ve gürültü azaltma ön işleme fonksiyonunu yaz.
+- [x] `pytesseract` (`tur+eng`) ile metin çıkarma ve regex ile tarih, firma, toplam tutar ayrıştırma servisini kur.
+- [x] `/api/receipts/scan` ve onay sonrası `/api/receipts/{id}/to-expense` uçlarını geliştir.
+- [x] Metinsiz/bozuk görsellerde kullanıcıyı yormayan güvenli hata ve manuel düzenleme akışı ekle.
+- [x] Sürükle-bırak destekli Fiş Yükleme, önizleme ve onay/düzenleme arayüzünü oluştur.
 
 ## Bu Fazda Öncelenen İlkeler
 - **Güvenlik:** Dosya boyutu/uzantı kontrolü sunucuda yapılır, dosya adları UUID ile sanitize edilir.
@@ -26,6 +26,6 @@ Esnafın yüklediği fiş ve fatura görsellerinden otomatik olarak tarih, işle
 - **Ön Yüz Kalitesi:** Sürükle-bırak alanı koyu modda belirgin kenarlık ve görsel önizleme ile tasarlanır.
 
 ## Tamamlanma Kriteri (Test)
-- [ ] `pytest` ile geçerli fiş tarama, 5 MB/uzantı reddi ve metinsiz görsel fallback testleri geçer.
-- [ ] Arayüzde fiş yüklenip düzenlendikten sonra tek tıkla Gider (Faz 4) kaydı oluşur.
-- [ ] Başka işletmeye ait fiş ID'sine erişim denemesinin 403/404 döndüğü doğrulanır.
+- [x] `pytest` ile geçerli fiş tarama, 5 MB/uzantı reddi ve metinsiz görsel fallback testleri geçer.
+- [x] Arayüzde fiş yüklenip düzenlendikten sonra tek tıkla Gider (Faz 4) kaydı oluşur.
+- [x] Başka işletmeye ait fiş ID'sine erişim denemesinin 403/404 döndüğü doğrulanır.
