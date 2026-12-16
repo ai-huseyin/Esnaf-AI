@@ -7,6 +7,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from app.models.finance import CashFlowDirection, CashFlowLog, CashFlowReferenceType
 from app.models.inventory import Product, StockMovement, StockMovementType
 from app.models.sales import Customer, PaymentMethod, Sale, SaleItem
 from app.models.user import User
@@ -400,6 +401,19 @@ def create_sale(
                     reason=f"Satış #{sale.id}",
                 )
             )
+
+        db.add(
+            CashFlowLog(
+                business_id=business_id,
+                user_id=current_user.id,
+                direction=CashFlowDirection.INFLOW,
+                reference_type=CashFlowReferenceType.SALE,
+                reference_id=sale.id,
+                amount=final_amount,
+                description=f"Satış #{sale.id}",
+                occurred_at=now,
+            )
+        )
 
         db.commit()
     except Exception:

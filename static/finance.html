@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESNAF AI — Finans, Muhasebe ve Nakit Akışı</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="dashboard-page">
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-badge">ESNAF AI</div>
+      <nav class="topbar-nav" aria-label="Ana Modüller">
+        <a href="/products" class="nav-link">Ürünler &amp; Stok</a>
+        <a href="/sales" class="nav-link">Hızlı Satış</a>
+        <a href="/customers" class="nav-link">Müşteriler</a>
+        <a href="/finance" class="nav-link is-active">Finans</a>
+      </nav>
+    </div>
+
+    <div class="topbar-user">
+      <div class="topbar-meta">
+        <strong id="nav-business-name">Yükleniyor...</strong>
+        <span id="nav-user-name">-</span>
+      </div>
+      <span id="nav-user-role" class="role-badge">-</span>
+      <button id="nav-logout-btn" type="button" class="btn btn-secondary btn-sm">
+        Çıkış Yap
+      </button>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+    <section class="page-header">
+      <div>
+        <h1>Finans, Gelir-Gider ve Nakit Akışı</h1>
+        <p>Günlük, haftalık ve aylık kâr-zarar durumunuzu, ürün kâr marjlarını ve harcama anomalilerini takip edin.</p>
+      </div>
+      <div class="header-actions">
+        <div class="period-tabs" role="tablist" aria-label="Dönem Seçimi">
+          <button type="button" class="period-tab" data-period="daily">Bugün</button>
+          <button type="button" class="period-tab" data-period="weekly">Son 7 Gün</button>
+          <button type="button" class="period-tab is-active" data-period="monthly">Son 30 Gün</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="staff-restricted-banner" class="panel-card hidden" style="margin-bottom: 20px; border-color: var(--status-warning);">
+      <div class="panel-card-header">
+        <h2>Yetki Sınırı: İşletme Sahibi Özeti</h2>
+      </div>
+      <p style="color: var(--text-secondary); font-size: 0.92rem;">
+        Finansal özet, kâr/zarar raporu ve gider silme işlemleri yalnızca İşletme Sahibi hesabına açıktır.
+        Aşağıdaki hızlı gider formundan yeni gider kaydı ekleyebilirsiniz.
+      </p>
+    </div>
+
+    <section id="finance-kpi-section" class="kpi-grid">
+      <article class="kpi-card kpi-card--accent">
+        <span id="kpi-revenue-label" class="kpi-label">Dönem Geliri (Son 30 Gün)</span>
+        <strong id="kpi-revenue" class="kpi-value">0,00 ₺</strong>
+        <span id="kpi-revenue-delta" class="kpi-delta kpi-delta--neutral">Önceki dönem: -</span>
+      </article>
+
+      <article class="kpi-card kpi-card--warning">
+        <span id="kpi-expense-label" class="kpi-label">Dönem Gideri (Son 30 Gün)</span>
+        <strong id="kpi-expense" class="kpi-value">0,00 ₺</strong>
+        <span id="kpi-expense-delta" class="kpi-delta kpi-delta--neutral">Önceki dönem: -</span>
+      </article>
+
+      <article id="kpi-profit-card" class="kpi-card kpi-card--success">
+        <span id="kpi-profit-label" class="kpi-label">Net Kâr / Zarar</span>
+        <strong id="kpi-profit" class="kpi-value">0,00 ₺</strong>
+        <span id="kpi-profit-delta" class="kpi-delta kpi-delta--neutral">Önceki dönem: -</span>
+      </article>
+
+      <article id="kpi-anomaly-card" class="kpi-card">
+        <span class="kpi-label">Harcama Anomalisi / Ort. Marj</span>
+        <strong id="kpi-anomaly-count" class="kpi-value">0 Uyarı</strong>
+        <span id="kpi-avg-margin" class="kpi-delta kpi-delta--neutral">Ort. ürün marjı: %0,0</span>
+      </article>
+    </section>
+
+    <section class="finance-grid">
+      <!-- Sol: Hızlı Gider Ekleme Formu -->
+      <article class="panel-card">
+        <div class="panel-card-header">
+          <h2>Hızlı Gider Ekle</h2>
+          <span class="badge badge--warning">Nakit Çıkışı</span>
+        </div>
+
+        <form id="expense-form" class="form-stack">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="expense-title">Gider Başlığı</label>
+              <input
+                id="expense-title"
+                type="text"
+                placeholder="Örn: Elektrik Faturası, Toptancı Ödemesi"
+                required
+                minlength="2"
+                maxlength="160"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="expense-category">Kategori</label>
+              <select id="expense-category">
+                <option value="rent">Kira</option>
+                <option value="utilities">Fatura (Elektrik / Su / İnternet)</option>
+                <option value="supplies">Tedarik / Mal Alımı</option>
+                <option value="salary">Personel / Maaş</option>
+                <option value="tax">Vergi / SGK</option>
+                <option value="marketing">Pazarlama / Reklam</option>
+                <option value="maintenance">Bakım / Onarım</option>
+                <option value="other" selected>Diğer</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="expense-amount">Tutar (₺)</label>
+              <input
+                id="expense-amount"
+                type="number"
+                step="0.01"
+                min="0.01"
+                placeholder="0.00"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="expense-payment-method">Ödeme Yöntemi</label>
+              <select id="expense-payment-method">
+                <option value="cash">Nakit</option>
+                <option value="card">Kredi / Banka Kartı</option>
+                <option value="transfer">Havale / EFT</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="expense-date">Tarih</label>
+              <input id="expense-date" type="date" />
+            </div>
+
+            <div class="form-group">
+              <label for="expense-notes">Not (Opsiyonel)</label>
+              <input
+                id="expense-notes"
+                type="text"
+                placeholder="Fatura no veya açıklama"
+                maxlength="255"
+              />
+            </div>
+          </div>
+
+          <button id="btn-save-expense" type="submit" class="btn btn-primary">
+            Gideri Kaydet
+          </button>
+        </form>
+      </article>
+
+      <!-- Sağ: Anomali Uyarıları & Kategori Dağılımı -->
+      <article id="owner-insights-panel" class="panel-card">
+        <div class="panel-card-header">
+          <h2>Harcama Anomalileri &amp; Dağılım</h2>
+          <span id="anomaly-status-badge" class="badge badge--success">Normal</span>
+        </div>
+
+        <div id="anomaly-list" class="anomaly-list">
+          <div class="empty-state" style="padding: 14px;">
+            <p>Olağan dışı harcama artışı tespit edilmedi.</p>
+          </div>
+        </div>
+
+        <div class="panel-card-header" style="margin-top: 8px;">
+          <h2>Kategori Bazlı Gider Dağılımı</h2>
+        </div>
+        <div id="category-breakdown-list" class="breakdown-list">
+          <div class="empty-state" style="padding: 14px;">
+            <p>Bu dönemde henüz gider kaydı bulunmuyor.</p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Gider Listesi -->
+    <section class="table-card" style="margin-bottom: 20px;">
+      <div class="panel-card-header" style="padding: 16px 20px 0;">
+        <h2>Gider Kayıtları</h2>
+        <div class="header-actions">
+          <select id="filter-expense-category" style="min-width: 170px;">
+            <option value="">Tüm Kategoriler</option>
+            <option value="rent">Kira</option>
+            <option value="utilities">Fatura</option>
+            <option value="supplies">Tedarik</option>
+            <option value="salary">Personel</option>
+            <option value="tax">Vergi / SGK</option>
+            <option value="marketing">Pazarlama</option>
+            <option value="maintenance">Bakım</option>
+            <option value="other">Diğer</option>
+          </select>
+          <input
+            id="expense-search-input"
+            type="search"
+            placeholder="Gider ara..."
+            autocomplete="off"
+            style="min-width: 180px;"
+          />
+        </div>
+      </div>
+
+      <div id="expenses-empty" class="empty-state hidden">
+        <h3>Henüz gider kaydı eklemediniz</h3>
+        <p>Yukarıdaki "Hızlı Gider Ekle" formunu kullanarak ilk giderinizi kaydedin.</p>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Tarih</th>
+              <th>Gider Başlığı</th>
+              <th>Kategori</th>
+              <th>Ödeme</th>
+              <th>Tutar</th>
+              <th>Ekleyen</th>
+              <th style="text-align: right;">İşlem</th>
+            </tr>
+          </thead>
+          <tbody id="expenses-table-body"></tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span id="expenses-pagination-info">0 kayıt</span>
+        <div class="pagination-actions">
+          <button id="btn-exp-prev" type="button" class="btn btn-secondary btn-sm" disabled>Önceki</button>
+          <button id="btn-exp-next" type="button" class="btn btn-secondary btn-sm" disabled>Sonraki</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ürün Bazlı Kâr Marjı ve Son Nakit Akışı -->
+    <section id="owner-tables-section" class="finance-grid">
+      <article class="table-card">
+        <div class="panel-card-header" style="padding: 16px 20px 0;">
+          <h2>Ürün Bazlı Kâr Marjı</h2>
+          <input
+            id="margin-search-input"
+            type="search"
+            placeholder="Ürün ara..."
+            autocomplete="off"
+            style="min-width: 170px;"
+          />
+        </div>
+
+        <div id="margins-empty" class="empty-state hidden">
+          <h3>Aktif ürün bulunamadı</h3>
+          <p>Ürün maliyet ve satış fiyatlarını karşılaştırmak için ürün ekleyin.</p>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ürün</th>
+                <th>Maliyet</th>
+                <th>Satış</th>
+                <th>Birim Kâr</th>
+                <th>Marj</th>
+                <th>Top. Kâr</th>
+              </tr>
+            </thead>
+            <tbody id="margins-table-body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="table-card">
+        <div class="panel-card-header" style="padding: 16px 20px 0;">
+          <h2>Son Nakit Akışı Hareketleri</h2>
+          <span class="badge">Kasa Defteri</span>
+        </div>
+
+        <div id="cashflow-empty" class="empty-state hidden">
+          <h3>Henüz nakit hareketi yok</h3>
+          <p>Satış veya gider eklendikçe nakit giriş/çıkış kayıtları burada listelenir.</p>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tarih</th>
+                <th>Açıklama</th>
+                <th>Tür</th>
+                <th style="text-align: right;">Tutar</th>
+              </tr>
+            </thead>
+            <tbody id="cashflow-table-body"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="/static/js/finance.js"></script>
+</body>
+</html>

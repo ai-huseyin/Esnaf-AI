@@ -10,8 +10,9 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.core.database import Base, engine
-from app.models import Business, Category, Customer, Product, Sale, SaleItem, StockMovement, User  # noqa: F401 - register ORM metadata
+from app.models import Business, Category, Customer, Expense, CashFlowLog, Product, Sale, SaleItem, StockMovement, User  # noqa: F401 - register ORM metadata
 from app.routers.auth import router as auth_router
+from app.routers.finance import router as finance_router
 from app.routers.inventory import router as inventory_router
 from app.routers.sales import router as sales_router
 
@@ -53,6 +54,7 @@ async def validation_exception_handler(
 app.include_router(auth_router)
 app.include_router(inventory_router)
 app.include_router(sales_router)
+app.include_router(finance_router)
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -98,3 +100,9 @@ def serve_sales() -> FileResponse:
 def serve_customers() -> FileResponse:
     """Serve the customer management and history page."""
     return FileResponse(str(STATIC_DIR / "customers.html"))
+
+
+@app.get("/finance", include_in_schema=False)
+def serve_finance() -> FileResponse:
+    """Serve the finance, expense tracking, and profit margin page."""
+    return FileResponse(str(STATIC_DIR / "finance.html"))
