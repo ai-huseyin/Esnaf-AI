@@ -91,11 +91,11 @@ Tüm fazlarda ve `.cursor/rules/esnaf-ai-rules.mdc` kural dosyasında aşağıda
 
 ### 🔹 Faz 3: Satış Yönetimi ve Müşteri Takip Modülü
 > Detaylı faz dosyası: [`roadmap/faz-3.md`](roadmap/faz-3.md)
-- [ ] `customers`, `sales` ve `sale_items` tablolarının oluşturulması ve indekslenmesi.
-- [ ] Hızlı satış kaydı oluşturulduğunda ilgili ürünlerin stoğundan otomatik ve güvenli (transaction) düşüm yapılması.
-- [ ] Yetersiz stok veya negatif adet girişlerini engelleyen doğrulama kurallarının yazılması.
-- [ ] Müşteri profili oluşturma, müşteri alışveriş geçmişini izleme ve en çok tercih edilen ürünlerin listelenmesi.
-- [ ] Hızlı Satış (sepet mantığıyla) ve Müşteri Listesi arayüzlerinin geliştirilmesi.
+- [x] `customers`, `sales` ve `sale_items` tablolarının oluşturulması ve indekslenmesi.
+- [x] Hızlı satış kaydı oluşturulduğunda ilgili ürünlerin stoğundan otomatik ve güvenli (transaction) düşüm yapılması.
+- [x] Yetersiz stok veya negatif adet girişlerini engelleyen doğrulama kurallarının yazılması.
+- [x] Müşteri profili oluşturma, müşteri alışveriş geçmişini izleme ve en çok tercih edilen ürünlerin listelenmesi.
+- [x] Hızlı Satış (sepet mantığıyla) ve Müşteri Listesi arayüzlerinin geliştirilmesi.
 
 ### 🔹 Faz 4: Akıllı Finans, Muhasebe ve Nakit Akışı Modülü
 > Detaylı faz dosyası: [`roadmap/faz-4.md`](roadmap/faz-4.md)
