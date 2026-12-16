@@ -4,6 +4,7 @@
 fastapi==0.115.6
 uvicorn==0.34.0
 pydantic==2.10.3
+python-multipart==0.0.34
 
 # Veritabanı & ORM (MySQL 8.0.40)
 SQLAlchemy==2.0.36

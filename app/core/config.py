@@ -27,6 +27,11 @@ class Settings:
         self.ACCESS_TOKEN_EXPIRE_MINUTES: int = int(
             os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60")
         )
+        self.UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", "uploads")
+        self.MAX_RECEIPT_SIZE_BYTES: int = int(
+            os.getenv("MAX_RECEIPT_SIZE_BYTES", str(5 * 1024 * 1024))
+        )
+        self.TESSERACT_CMD: str = os.getenv("TESSERACT_CMD", "")
 
 
 @lru_cache

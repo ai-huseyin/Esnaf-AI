@@ -10,10 +10,11 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.core.database import Base, engine
-from app.models import Business, Category, Customer, Expense, CashFlowLog, Product, Sale, SaleItem, StockMovement, User  # noqa: F401 - register ORM metadata
+from app.models import Business, Category, Customer, Expense, CashFlowLog, Product, Receipt, Sale, SaleItem, StockMovement, User  # noqa: F401 - register ORM metadata
 from app.routers.auth import router as auth_router
 from app.routers.finance import router as finance_router
 from app.routers.inventory import router as inventory_router
+from app.routers.receipts import router as receipts_router
 from app.routers.sales import router as sales_router
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -55,6 +56,7 @@ app.include_router(auth_router)
 app.include_router(inventory_router)
 app.include_router(sales_router)
 app.include_router(finance_router)
+app.include_router(receipts_router)
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -106,3 +108,9 @@ def serve_customers() -> FileResponse:
 def serve_finance() -> FileResponse:
     """Serve the finance, expense tracking, and profit margin page."""
     return FileResponse(str(STATIC_DIR / "finance.html"))
+
+
+@app.get("/receipts", include_in_schema=False)
+def serve_receipts() -> FileResponse:
+    """Serve the OCR receipt scanning and expense conversion page."""
+    return FileResponse(str(STATIC_DIR / "receipts.html"))

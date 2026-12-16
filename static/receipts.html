@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESNAF AI — OCR Fiş ve Fatura Okuma</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="dashboard-page">
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-badge">ESNAF AI</div>
+      <nav class="topbar-nav" aria-label="Ana Modüller">
+        <a href="/products" class="nav-link">Ürünler &amp; Stok</a>
+        <a href="/sales" class="nav-link">Hızlı Satış</a>
+        <a href="/customers" class="nav-link">Müşteriler</a>
+        <a href="/finance" class="nav-link">Finans</a>
+        <a href="/receipts" class="nav-link is-active">Fiş OCR</a>
+      </nav>
+    </div>
+
+    <div class="topbar-user">
+      <div class="topbar-meta">
+        <strong id="nav-business-name">Yükleniyor...</strong>
+        <span id="nav-user-name">-</span>
+      </div>
+      <span id="nav-user-role" class="role-badge">-</span>
+      <button id="nav-logout-btn" type="button" class="btn btn-secondary btn-sm">
+        Çıkış Yap
+      </button>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+    <section class="page-header">
+      <div>
+        <h1>OCR Destekli Fiş ve Fatura Okuma</h1>
+        <p>Fiş veya fatura görselini sürükleyip bırakın; tarih, işletme adı ve toplam tutarı otomatik çıkarıp tek tıkla gider kaydına dönüştürün.</p>
+      </div>
+      <div class="header-actions">
+        <a href="/finance" class="btn btn-secondary">Finans Sayfasına Git</a>
+      </div>
+    </section>
+
+    <section class="receipt-workspace">
+      <div class="panel-card">
+        <div class="panel-card-header">
+          <h2>1. Fiş / Fatura Yükle</h2>
+          <span class="badge-muted">JPG, PNG, WEBP • Maks. 5 MB</span>
+        </div>
+
+        <div
+          id="receipt-dropzone"
+          class="receipt-dropzone"
+          tabindex="0"
+          role="button"
+          aria-label="Fiş görseli sürükle bırak veya seç"
+        >
+          <input
+            id="receipt-file-input"
+            type="file"
+            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            class="hidden"
+          />
+          <div class="dropzone-content">
+            <div class="dropzone-icon" aria-hidden="true">📄</div>
+            <p class="dropzone-title">Fiş görselini buraya sürükleyin</p>
+            <p class="dropzone-subtitle">veya dosya seçmek için tıklayın (.jpg, .jpeg, .png, .webp)</p>
+          </div>
+        </div>
+
+        <div id="ocr-spinner" class="ocr-spinner hidden" role="status" aria-live="polite">
+          <div class="spinner-ring" aria-hidden="true"></div>
+          <div>
+            <strong>Görsel işleniyor ve OCR taraması yapılıyor...</strong>
+            <p>Gri tonlama, kontrast iyileştirme ve metin ayrıştırma uygulanıyor.</p>
+          </div>
+        </div>
+
+        <div id="receipt-preview-box" class="receipt-preview-box hidden">
+          <div class="preview-header">
+            <span id="preview-filename">-</span>
+            <button id="clear-preview-btn" type="button" class="btn btn-secondary btn-sm">Temizle</button>
+          </div>
+          <img id="receipt-preview-img" alt="Yüklenen fiş önizlemesi" />
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-card-header">
+          <h2>2. Çıkarılan Bilgileri Kontrol Et &amp; Gidere Dönüştür</h2>
+          <span id="receipt-status-badge" class="badge-muted">Tarama Bekleniyor</span>
+        </div>
+
+        <div id="ocr-warning-banner" class="ocr-warning-banner hidden" role="alert"></div>
+
+        <form id="receipt-expense-form" class="receipt-form" novalidate>
+          <input type="hidden" id="active-receipt-id" />
+
+          <div class="form-group">
+            <label for="receipt-merchant">İşletme / Fiş Başlığı *</label>
+            <input
+              id="receipt-merchant"
+              type="text"
+              placeholder="Örn: Özcan Toptan Gıda"
+              maxlength="160"
+              required
+            />
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="receipt-total">Toplam Tutar (₺) *</label>
+              <input
+                id="receipt-total"
+                type="number"
+                step="0.01"
+                min="0.01"
+                placeholder="0.00"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="receipt-date">Fiş Tarihi</label>
+              <input id="receipt-date" type="date" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="receipt-category">Gider Kategorisi</label>
+              <select id="receipt-category">
+                <option value="supplies">Tedarik / Mal Alımı</option>
+                <option value="utilities">Fatura (Elektrik / Su / İnternet)</option>
+                <option value="rent">Kira</option>
+                <option value="maintenance">Bakım / Onarım</option>
+                <option value="marketing">Pazarlama / Reklam</option>
+                <option value="tax">Vergi / SGK</option>
+                <option value="salary">Personel / Maaş</option>
+                <option value="other">Diğer</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="receipt-payment-method">Ödeme Yöntemi</label>
+              <select id="receipt-payment-method">
+                <option value="cash">Nakit</option>
+                <option value="card">Kart</option>
+                <option value="transfer">Havale / EFT</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="receipt-notes">Not (Opsiyonel)</label>
+            <input
+              id="receipt-notes"
+              type="text"
+              maxlength="255"
+              placeholder="Örn: Aylık tedarik fişi"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="receipt-raw-text">Ham OCR Metni</label>
+            <textarea
+              id="receipt-raw-text"
+              rows="4"
+              readonly
+              placeholder="Tarama sonrası okunan ham metin burada görünür..."
+            ></textarea>
+          </div>
+
+          <button
+            id="convert-expense-btn"
+            type="submit"
+            class="btn btn-primary btn-block"
+            disabled
+          >
+            Tek Tıkla Gider Kaydına Dönüştür
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <section class="panel-card" style="margin-top: 24px;">
+      <div class="panel-card-header">
+        <h2>Son Taranan Fişler</h2>
+        <button id="refresh-receipts-btn" type="button" class="btn btn-secondary btn-sm">Yenile</button>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Dosya</th>
+              <th>İşletme</th>
+              <th>Tarih</th>
+              <th>Tutar</th>
+              <th>Durum</th>
+              <th>İşlem</th>
+            </tr>
+          </thead>
+          <tbody id="receipts-table-body">
+            <tr>
+              <td colspan="6" class="empty-cell">Henüz taranmış fiş yok.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/js/receipts.js"></script>
+</body>
+</html>
