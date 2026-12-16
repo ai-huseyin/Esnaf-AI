@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESNAF AI — Ürün ve Akıllı Stok Yönetimi</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="dashboard-page">
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-badge">ESNAF AI</div>
+      <span class="topbar-title">Ürün ve Akıllı Stok Yönetimi</span>
+    </div>
+
+    <div class="topbar-user">
+      <div class="topbar-meta">
+        <strong id="nav-business-name">Yükleniyor...</strong>
+        <span id="nav-user-name">-</span>
+      </div>
+      <span id="nav-user-role" class="role-badge">-</span>
+      <button id="nav-logout-btn" type="button" class="btn btn-secondary btn-sm">
+        Çıkış Yap
+      </button>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+    <section class="page-header">
+      <div>
+        <h1>Ürün Kataloğu ve Stok Takibi</h1>
+        <p>Ürünlerinizi yönetin, kritik stokları takip edin ve hareketsiz ürünleri tespit edin.</p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-open-inactive" type="button" class="btn btn-secondary btn-sm">
+          Hareketsiz Ürünler
+        </button>
+        <button id="btn-open-categories" type="button" class="btn btn-secondary btn-sm">
+          Kategoriler
+        </button>
+        <button id="btn-open-new-product" type="button" class="btn btn-primary btn-sm">
+          + Yeni Ürün Ekle
+        </button>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <article id="kpi-all" class="kpi-card kpi-card--accent" title="Tüm ürünleri göster">
+        <span class="kpi-label">Toplam Aktif Ürün</span>
+        <strong id="kpi-total-count" class="kpi-value">0</strong>
+      </article>
+      <article id="kpi-critical" class="kpi-card kpi-card--danger" title="Kritik stokları filtrele">
+        <span class="kpi-label">Kritik Stok (Acil)</span>
+        <strong id="kpi-critical-count" class="kpi-value">0</strong>
+      </article>
+      <article id="kpi-warning" class="kpi-card kpi-card--warning" title="Azalan stokları filtrele">
+        <span class="kpi-label">Azalan Stok (Uyarı)</span>
+        <strong id="kpi-warning-count" class="kpi-value">0</strong>
+      </article>
+      <article id="kpi-inactive" class="kpi-card" title="Hareketsiz ürünler raporunu aç">
+        <span class="kpi-label">Hareketsiz Ürün (30+ Gün)</span>
+        <strong id="kpi-inactive-count" class="kpi-value">0</strong>
+      </article>
+    </section>
+
+    <section class="toolbar-card">
+      <div class="form-group">
+        <label for="search-input">Ürün Ara (Ad, Stok Kodu veya Barkod)</label>
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Örn: Çay, SKU-101, 869..."
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="filter-category">Kategori</label>
+        <select id="filter-category">
+          <option value="">Tüm Kategoriler</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="filter-status">Stok Durumu</label>
+        <select id="filter-status">
+          <option value="">Tümü</option>
+          <option value="critical">Kritik Stok</option>
+          <option value="warning">Azalan Stok</option>
+          <option value="normal">Yeterli Stok</option>
+        </select>
+      </div>
+
+      <button id="btn-reset-filters" type="button" class="btn btn-secondary btn-sm">
+        Temizle
+      </button>
+    </section>
+
+    <section class="table-card">
+      <div id="products-empty" class="empty-state hidden">
+        <h3>Henüz ürün eklemediniz</h3>
+        <p>İlk ürününüzü ekleyerek stok takibini, kritik uyarıları ve hareket kayıtlarını hemen başlatın.</p>
+        <button id="btn-empty-new-product" type="button" class="btn btn-primary btn-sm">
+          + İlk Ürünü Ekle
+        </button>
+      </div>
+
+      <div id="products-table-wrapper" class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Ürün</th>
+              <th>Kategori</th>
+              <th>Alış / Satış</th>
+              <th>Mevcut Stok</th>
+              <th>Kritik Eşik</th>
+              <th>Durum</th>
+              <th>İşlemler</th>
+            </tr>
+          </thead>
+          <tbody id="products-tbody"></tbody>
+        </table>
+      </div>
+
+      <div id="pagination-bar" class="pagination-bar">
+        <span id="pagination-info">0 ürün gösteriliyor</span>
+        <div class="pagination-buttons">
+          <button id="btn-prev-page" type="button" class="btn btn-secondary btn-sm" disabled>
+            Önceki
+          </button>
+          <button id="btn-next-page" type="button" class="btn btn-secondary btn-sm" disabled>
+            Sonraki
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Product Create/Edit Modal -->
+  <div id="product-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="product-modal-title" class="card-title">Yeni Ürün Ekle</h2>
+        <button type="button" class="modal-close" data-close-modal="product-modal">&times;</button>
+      </div>
+
+      <form id="product-form" class="form-grid" novalidate>
+        <input id="product-id" type="hidden" />
+
+        <div class="form-group">
+          <label for="product-name">Ürün Adı *</label>
+          <input id="product-name" type="text" placeholder="Örn: Rize Çayı 1 Kg" required />
+        </div>
+
+        <div class="form-grid form-grid--two">
+          <div class="form-group">
+            <label for="product-category">Kategori</label>
+            <select id="product-category">
+              <option value="">Kategorisiz</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="product-unit">Birim *</label>
+            <input id="product-unit" type="text" value="Adet" placeholder="Adet, Kg, Litre..." required />
+          </div>
+        </div>
+
+        <div class="form-grid form-grid--two">
+          <div class="form-group">
+            <label for="product-sku">Stok Kodu (SKU)</label>
+            <input id="product-sku" type="text" placeholder="Opsiyonel" />
+          </div>
+          <div class="form-group">
+            <label for="product-barcode">Barkod</label>
+            <input id="product-barcode" type="text" placeholder="Opsiyonel" />
+          </div>
+        </div>
+
+        <div class="form-grid form-grid--two">
+          <div class="form-group">
+            <label for="product-cost">Alış Maliyeti (₺)</label>
+            <input id="product-cost" type="number" step="0.01" min="0" value="0" required />
+          </div>
+          <div class="form-group">
+            <label for="product-sale">Satış Fiyatı (₺) *</label>
+            <input id="product-sale" type="number" step="0.01" min="0" placeholder="0.00" required />
+          </div>
+        </div>
+
+        <div class="form-grid form-grid--two">
+          <div id="product-initial-stock-group" class="form-group">
+            <label for="product-stock">Başlangıç Stoğu</label>
+            <input id="product-stock" type="number" step="1" min="0" value="0" required />
+          </div>
+          <div class="form-group">
+            <label for="product-min-stock">Kritik Stok Eşiği</label>
+            <input id="product-min-stock" type="number" step="1" min="0" value="5" required />
+          </div>
+        </div>
+
+        <button id="product-submit-btn" type="submit" class="btn btn-primary">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Ürünü Kaydet</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Stock Movement Modal -->
+  <div id="stock-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="stock-modal-title" class="card-title">Stok Güncelle</h2>
+        <button type="button" class="modal-close" data-close-modal="stock-modal">&times;</button>
+      </div>
+
+      <p id="stock-modal-current" class="card-subtitle">Mevcut stok: -</p>
+
+      <form id="stock-form" class="form-grid" novalidate>
+        <input id="stock-product-id" type="hidden" />
+
+        <div class="form-grid form-grid--two">
+          <div class="form-group">
+            <label for="stock-movement-type">İşlem Türü</label>
+            <select id="stock-movement-type">
+              <option value="in">Stok Girişi (+)</option>
+              <option value="out">Stok Çıkışı (-)</option>
+              <option value="adjustment">Sayım Düzeltmesi (=)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="stock-quantity">Miktar</label>
+            <input id="stock-quantity" type="number" step="1" min="0" placeholder="Adet girin" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="stock-reason">Açıklama</label>
+          <input id="stock-reason" type="text" placeholder="Örn: Toptancı teslimatı, fire, sayım..." />
+        </div>
+
+        <button id="stock-submit-btn" type="submit" class="btn btn-primary">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Stok Hareketini Kaydet</span>
+        </button>
+      </form>
+
+      <div class="movement-history">
+        <strong>Son Stok Hareketleri</strong>
+        <div id="stock-history-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Categories Modal -->
+  <div id="categories-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="card-title">Kategori Yönetimi</h2>
+        <button type="button" class="modal-close" data-close-modal="categories-modal">&times;</button>
+      </div>
+
+      <form id="category-form" class="form-grid" novalidate>
+        <div class="form-grid form-grid--two">
+          <div class="form-group">
+            <label for="category-name">Yeni Kategori Adı</label>
+            <input id="category-name" type="text" placeholder="Örn: İçecekler" required />
+          </div>
+          <div class="form-group">
+            <label for="category-desc">Açıklama</label>
+            <input id="category-desc" type="text" placeholder="Opsiyonel" />
+          </div>
+        </div>
+        <button id="category-submit-btn" type="submit" class="btn btn-primary btn-sm">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Kategori Ekle</span>
+        </button>
+      </form>
+
+      <div id="category-list" class="category-list"></div>
+    </div>
+  </div>
+
+  <!-- Inactive Products Modal -->
+  <div id="inactive-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card modal-card--wide">
+      <div class="modal-header">
+        <h2 class="card-title">Hareketsiz (Satılmayan) Ürünler Raporu</h2>
+        <button type="button" class="modal-close" data-close-modal="inactive-modal">&times;</button>
+      </div>
+
+      <div class="form-group" style="max-width: 220px; margin-bottom: var(--space-md);">
+        <label for="inactive-days-select">Hareketsizlik Süresi</label>
+        <select id="inactive-days-select">
+          <option value="7">Son 7 Gün</option>
+          <option value="15">Son 15 Gün</option>
+          <option value="30" selected>Son 30 Gün</option>
+          <option value="60">Son 60 Gün</option>
+        </select>
+      </div>
+
+      <div id="inactive-empty" class="empty-state hidden">
+        <h3>Harika! Hareketsiz ürün bulunamadı.</h3>
+        <p>Seçilen süre içinde stokta bekleyen ve hiç hareket görmeyen ürününüz yok.</p>
+      </div>
+
+      <div id="inactive-table-wrapper" class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Ürün</th>
+              <th>Kategori</th>
+              <th>Mevcut Stok</th>
+              <th>Satış Fiyatı</th>
+              <th>Bekleme Süresi</th>
+            </tr>
+          </thead>
+          <tbody id="inactive-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/products.js"></script>
+</body>
+</html>

@@ -10,8 +10,9 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.core.database import Base, engine
-from app.models import Business, User  # noqa: F401 - register ORM metadata
+from app.models import Business, Category, Product, StockMovement, User  # noqa: F401 - register ORM metadata
 from app.routers.auth import router as auth_router
+from app.routers.inventory import router as inventory_router
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
@@ -49,6 +50,7 @@ async def validation_exception_handler(
 
 
 app.include_router(auth_router)
+app.include_router(inventory_router)
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -76,3 +78,9 @@ def serve_login() -> FileResponse:
 def serve_register() -> FileResponse:
     """Serve the business registration page."""
     return FileResponse(str(STATIC_DIR / "register.html"))
+
+
+@app.get("/products", include_in_schema=False)
+def serve_products() -> FileResponse:
+    """Serve the product and smart stock management page."""
+    return FileResponse(str(STATIC_DIR / "products.html"))
