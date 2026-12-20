@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESNAF AI — Akıllı Yönetim Paneli</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body class="dashboard-page app-shell-page">
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <aside id="app-sidebar" class="app-sidebar" aria-label="Modül Menüsü">
+    <div class="sidebar-header">
+      <a href="/dashboard" class="brand-badge">ESNAF AI</a>
+      <button id="sidebar-close-btn" type="button" class="sidebar-close-btn" aria-label="Menüyü Kapat">
+        ✕
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="/dashboard" class="sidebar-link is-active">
+        <span class="sidebar-icon" aria-hidden="true">📊</span>
+        <span>Yönetim Paneli</span>
+      </a>
+      <a href="/products" class="sidebar-link">
+        <span class="sidebar-icon" aria-hidden="true">📦</span>
+        <span>Ürünler &amp; Stok</span>
+      </a>
+      <a href="/sales" class="sidebar-link">
+        <span class="sidebar-icon" aria-hidden="true">🛒</span>
+        <span>Hızlı Satış</span>
+      </a>
+      <a href="/customers" class="sidebar-link">
+        <span class="sidebar-icon" aria-hidden="true">👥</span>
+        <span>Müşteriler</span>
+      </a>
+      <a href="/finance" class="sidebar-link">
+        <span class="sidebar-icon" aria-hidden="true">💰</span>
+        <span>Finans</span>
+      </a>
+      <a href="/receipts" class="sidebar-link">
+        <span class="sidebar-icon" aria-hidden="true">🧾</span>
+        <span>Fiş OCR</span>
+      </a>
+      <a href="/ml" class="sidebar-link">
+        <span class="sidebar-icon" aria-hidden="true">📈</span>
+        <span>Tahmin &amp; Sipariş</span>
+      </a>
+      <a href="/assistant" class="sidebar-link">
+        <span class="sidebar-icon" aria-hidden="true">🤖</span>
+        <span>AI Asistan</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <span class="sidebar-version">ESNAF AI v0.1 · Akıllı İşletme</span>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <button
+          id="sidebar-toggle-btn"
+          type="button"
+          class="sidebar-toggle-btn"
+          aria-label="Menüyü Aç"
+          aria-expanded="false"
+          aria-controls="app-sidebar"
+        >
+          ☰
+        </button>
+        <span class="topbar-title">Akıllı Yönetim Paneli</span>
+      </div>
+
+      <div class="topbar-user">
+        <a href="#notifications-panel" class="notif-bell-btn" title="Bildirim Merkezi">
+          <span aria-hidden="true">🔔</span>
+          <span id="nav-notif-badge" class="notif-bell-count">0</span>
+        </a>
+        <div class="topbar-meta">
+          <strong id="nav-business-name">Yükleniyor...</strong>
+          <span id="nav-user-name">-</span>
+        </div>
+        <span id="nav-user-role" class="role-badge">-</span>
+        <button id="nav-logout-btn" type="button" class="btn btn-secondary btn-sm">
+          Çıkış Yap
+        </button>
+      </div>
+    </header>
+
+    <main class="dashboard-container">
+      <section class="page-header">
+        <div>
+          <h1>İşletme Özeti ve Karar Destek</h1>
+          <p>Satış, net kâr, kritik stok, müşteri segmentleri ve yapay zekâ tahminlerini tek ekranda takip edin.</p>
+        </div>
+        <div class="header-actions">
+          <button id="refresh-dashboard-btn" type="button" class="btn btn-secondary btn-sm">
+            Verileri Yenile
+          </button>
+          <a href="/sales" class="btn btn-primary btn-sm">
+            + Hızlı Satış
+          </a>
+        </div>
+      </section>
+
+      <!-- Empty State for Brand-New Businesses -->
+      <section id="dashboard-empty-state" class="empty-state-card hidden" aria-live="polite">
+        <div class="empty-state-badge">Hoş Geldiniz</div>
+        <h2>İşletmeniz İçin İlk Verileri Oluşturun</h2>
+        <p>
+          Henüz satış, ürün, müşteri veya gider kaydınız bulunmuyor. Aşağıdaki adımlardan biriyle başlayarak
+          akıllı grafikleri, stok uyarılarını ve yapay zekâ tahminlerini hemen aktifleştirebilirsiniz.
+        </p>
+        <div class="empty-state-actions">
+          <a href="/products" class="empty-action-tile">
+            <strong>1. İlk Ürününüzü Ekleyin</strong>
+            <span>Katalog, maliyet ve minimum stok seviyesi tanımlayın.</span>
+          </a>
+          <a href="/sales" class="empty-action-tile">
+            <strong>2. Hızlı Satış Yapın</strong>
+            <span>Kasa ekranından ilk satışınızı kaydedip stokları güncelleyin.</span>
+          </a>
+          <a href="/receipts" class="empty-action-tile">
+            <strong>3. Fiş / Fatura Okutun</strong>
+            <span>OCR ile gider fişlerinizi saniyeler içinde işleyin.</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- KPI Cards -->
+      <section id="dashboard-kpi-grid" class="kpi-grid" aria-label="Temel Performans Göstergeleri">
+        <article class="kpi-card kpi-card--accent" onclick="window.location.href='/sales'">
+          <span class="kpi-label">Toplam Satış (Son 30 Gün)</span>
+          <strong id="kpi-total-sales" class="kpi-value">0,00 ₺</strong>
+          <span id="kpi-sales-change" class="kpi-delta kpi-delta--neutral">Önceki döneme göre: -</span>
+        </article>
+
+        <article class="kpi-card kpi-card--success" onclick="window.location.href='/finance'">
+          <span class="kpi-label">Net Kâr (Son 30 Gün)</span>
+          <strong id="kpi-net-profit" class="kpi-value">0,00 ₺</strong>
+          <span id="kpi-profit-change" class="kpi-delta kpi-delta--neutral">Önceki döneme göre: -</span>
+        </article>
+
+        <article class="kpi-card kpi-card--warning" onclick="window.location.href='/products'">
+          <span class="kpi-label">Kritik Stok Sayısı</span>
+          <strong id="kpi-critical-stock" class="kpi-value">0</strong>
+          <span id="kpi-product-count" class="kpi-delta kpi-delta--neutral">Toplam ürün: 0</span>
+        </article>
+
+        <article class="kpi-card" onclick="window.location.href='/customers'">
+          <span class="kpi-label">Aktif Müşteri</span>
+          <strong id="kpi-active-customers" class="kpi-value">0</strong>
+          <span id="kpi-forecast-monthly" class="kpi-delta kpi-delta--neutral">Gelecek ay tahmini: 0,00 ₺</span>
+        </article>
+      </section>
+
+      <!-- Charts Grid -->
+      <section id="dashboard-charts-grid" class="charts-grid" aria-label="İnteraktif İşletme Grafikleri">
+        <article class="panel-card chart-card">
+          <div class="panel-card-header">
+            <div>
+              <h2>Satış &amp; Gider Karşılaştırması</h2>
+              <p class="panel-subtitle">Son 6 aylık gelir ve gider dengesi</p>
+            </div>
+            <span class="badge-info">Aylık Trend</span>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="chart-sales-expenses"></canvas>
+          </div>
+        </article>
+
+        <article class="panel-card chart-card">
+          <div class="panel-card-header">
+            <div>
+              <h2>Gelecek Ay Satış Tahmini</h2>
+              <p id="forecast-chart-subtitle" class="panel-subtitle">Yapay zekâ günlük ciro projeksiyonu</p>
+            </div>
+            <span id="forecast-trend-badge" class="badge-info">Tahmin</span>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="chart-sales-forecast"></canvas>
+          </div>
+        </article>
+
+        <article class="panel-card chart-card">
+          <div class="panel-card-header">
+            <div>
+              <h2>Kategori Bazlı Satış Dağılımı</h2>
+              <p class="panel-subtitle">Son 30 günlük ciro payları</p>
+            </div>
+            <span class="badge-info">Kategoriler</span>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="chart-category-sales"></canvas>
+          </div>
+          <p id="category-empty-note" class="chart-empty-note hidden">
+            Son 30 günde kategori bazlı satış verisi henüz oluşmadı.
+          </p>
+        </article>
+
+        <article class="panel-card chart-card">
+          <div class="panel-card-header">
+            <div>
+              <h2>K-Means Müşteri Segmentleri</h2>
+              <p id="segments-chart-subtitle" class="panel-subtitle">RFM tabanlı müşteri dağılımı</p>
+            </div>
+            <span id="segments-model-badge" class="badge-info">RFM</span>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="chart-customer-segments"></canvas>
+          </div>
+          <p id="segments-empty-note" class="chart-empty-note hidden">
+            Segmentasyon için henüz aktif müşteri kaydı bulunmuyor.
+          </p>
+        </article>
+      </section>
+
+      <!-- Notification Center -->
+      <section id="notifications-panel" class="panel-card notifications-panel" aria-label="Bildirim Merkezi">
+        <div class="panel-card-header">
+          <div>
+            <h2>Bildirim Merkezi</h2>
+            <p class="panel-subtitle">Kritik stok, harcama anomalisi ve müşteri kayıp riski uyarıları öncelik sırasıyla listelenir.</p>
+          </div>
+          <div class="notif-summary-pills">
+            <span id="notif-pill-critical" class="badge-danger">Kritik: 0</span>
+            <span id="notif-pill-high" class="badge-warning">Yüksek: 0</span>
+            <span id="notif-pill-medium" class="badge-info">Orta: 0</span>
+          </div>
+        </div>
+
+        <div class="notif-filter-bar" role="tablist" aria-label="Bildirim Filtreleri">
+          <button type="button" class="notif-filter-btn is-active" data-filter="all">Tümü</button>
+          <button type="button" class="notif-filter-btn" data-filter="critical_stock">Kritik Stok</button>
+          <button type="button" class="notif-filter-btn" data-filter="expense_anomaly">Harcama Anomalisi</button>
+          <button type="button" class="notif-filter-btn" data-filter="churn_risk">Churn Riski</button>
+        </div>
+
+        <div id="notifications-list" class="notifications-list">
+          <p class="chart-empty-note">Bildirimler yükleniyor...</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/js/layout.js"></script>
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

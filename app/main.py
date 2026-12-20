@@ -13,6 +13,7 @@ from app.core.database import Base, engine
 from app.models import Business, Category, Customer, Expense, CashFlowLog, Product, Receipt, Sale, SaleItem, StockMovement, User  # noqa: F401 - register ORM metadata
 from app.routers.assistant import router as assistant_router
 from app.routers.auth import router as auth_router
+from app.routers.dashboard import router as dashboard_router
 from app.routers.finance import router as finance_router
 from app.routers.inventory import router as inventory_router
 from app.routers.ml import router as ml_router
@@ -61,6 +62,7 @@ app.include_router(finance_router)
 app.include_router(receipts_router)
 app.include_router(ml_router)
 app.include_router(assistant_router)
+app.include_router(dashboard_router)
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -130,3 +132,9 @@ def serve_ml() -> FileResponse:
 def serve_assistant() -> FileResponse:
     """Serve the natural language AI business assistant chat page."""
     return FileResponse(str(STATIC_DIR / "assistant.html"))
+
+
+@app.get("/dashboard", include_in_schema=False)
+def serve_dashboard() -> FileResponse:
+    """Serve the executive dashboard, charts, and notification center page."""
+    return FileResponse(str(STATIC_DIR / "dashboard.html"))
