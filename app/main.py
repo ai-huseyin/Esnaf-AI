@@ -18,6 +18,7 @@ from app.routers.finance import router as finance_router
 from app.routers.inventory import router as inventory_router
 from app.routers.ml import router as ml_router
 from app.routers.receipts import router as receipts_router
+from app.routers.reports import router as reports_router
 from app.routers.sales import router as sales_router
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -63,6 +64,7 @@ app.include_router(receipts_router)
 app.include_router(ml_router)
 app.include_router(assistant_router)
 app.include_router(dashboard_router)
+app.include_router(reports_router)
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")

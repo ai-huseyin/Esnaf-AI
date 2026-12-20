@@ -82,6 +82,12 @@ async function loadCurrentUser() {
   document.getElementById("nav-business-name").textContent = data.business.name;
   document.getElementById("nav-user-name").textContent = data.user.full_name;
   document.getElementById("nav-user-role").textContent = translateRole(data.user.role);
+
+  const isOwner = data.user.role === "owner";
+  const reportCard = document.getElementById("report-export-card");
+  if (reportCard && !isOwner) {
+    reportCard.classList.add("hidden");
+  }
   return true;
 }
 
@@ -428,8 +434,79 @@ function initNotificationFilters() {
   });
 }
 
+function initReportDates() {
+  const startInput = document.getElementById("report-start-date");
+  const endInput = document.getElementById("report-end-date");
+  if (!startInput || !endInput) return;
+
+  const today = new Date();
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(today.getDate() - 29);
+
+  endInput.value = today.toISOString().slice(0, 10);
+  startInput.value = thirtyDaysAgo.toISOString().slice(0, 10);
+}
+
+async function downloadReport(format) {
+  const startInput = document.getElementById("report-start-date");
+  const endInput = document.getElementById("report-end-date");
+  const btn = document.getElementById(format === "pdf" ? "export-pdf-btn" : "export-excel-btn");
+  if (!btn) return;
+
+  const startDate = startInput ? startInput.value : "";
+  const endDate = endInput ? endInput.value : "";
+  if (startDate && endDate && startDate > endDate) {
+    showToast("Başlangıç tarihi bitiş tarihinden büyük olamaz.", "error");
+    return;
+  }
+
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Hazırlanıyor...";
+
+  try {
+    const params = new URLSearchParams();
+    if (startDate) params.set("start_date", startDate);
+    if (endDate) params.set("end_date", endDate);
+    const endpoint = format === "pdf" ? "/api/reports/pdf" : "/api/reports/excel";
+    const response = await apiFetch(`${endpoint}?${params.toString()}`);
+
+    if (!response) return;
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      showToast(err.detail || "Rapor indirilemedi.", "error");
+      return;
+    }
+
+    const blob = await response.blob();
+    const disposition = response.headers.get("Content-Disposition") || "";
+    const match = disposition.match(/filename="([^"]+)"/);
+    const fallbackName = `esnaf_rapor_${(endDate || new Date().toISOString().slice(0, 10)).replaceAll("-", "")}.${
+      format === "pdf" ? "pdf" : "xlsx"
+    }`;
+    const filename = match ? match[1] : fallbackName;
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+
+    showToast(`${format === "pdf" ? "PDF" : "Excel"} raporu indirildi.`, "success");
+  } catch {
+    showToast("Rapor oluşturulurken bir bağlantı hatası oluştu.", "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   applyChartDefaults();
+  initReportDates();
 
   const logoutBtn = document.getElementById("nav-logout-btn");
   if (logoutBtn) {
@@ -442,6 +519,16 @@ document.addEventListener("DOMContentLoaded", async () => {
       await loadDashboardData();
       showToast("Dashboard verileri güncellendi.", "success");
     });
+  }
+
+  const pdfBtn = document.getElementById("export-pdf-btn");
+  if (pdfBtn) {
+    pdfBtn.addEventListener("click", () => downloadReport("pdf"));
+  }
+
+  const excelBtn = document.getElementById("export-excel-btn");
+  if (excelBtn) {
+    excelBtn.addEventListener("click", () => downloadReport("excel"));
   }
 
   initNotificationFilters();

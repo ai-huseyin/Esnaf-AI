@@ -2281,6 +2281,51 @@ body.app-shell-page {
   color: var(--text-secondary);
 }
 
+/* Phase 10: Report Export Toolbar */
+.report-export-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.report-export-info h2 {
+  font-size: 1.05rem;
+  margin-bottom: 2px;
+}
+
+.report-export-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-sm);
+}
+
+.report-date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.report-date-field input[type="date"] {
+  background: var(--bg-input);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  color-scheme: dark;
+}
+
+.report-export-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
 /* Responsive Breakpoints (Tablet & Mobile) */
 @media (max-width: 1024px) {
   .app-sidebar {

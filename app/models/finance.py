@@ -102,6 +102,7 @@ class CashFlowLog(Base):
     __tablename__ = "cash_flow_logs"
     __table_args__ = (
         Index("ix_cash_flow_logs_business_created", "business_id", "created_at"),
+        Index("ix_cash_flow_logs_business_occurred", "business_id", "occurred_at"),
         Index("ix_cash_flow_logs_business_direction", "business_id", "direction"),
     )
 

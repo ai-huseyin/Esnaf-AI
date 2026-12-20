@@ -107,6 +107,32 @@
         </div>
       </section>
 
+      <!-- Report Export Toolbar -->
+      <section id="report-export-card" class="panel-card report-export-card" aria-label="Rapor Dışa Aktarma">
+        <div class="report-export-info">
+          <h2>İşletme Raporları (PDF &amp; Excel)</h2>
+          <p class="panel-subtitle">Seçtiğiniz tarih aralığı için KPI, stok, satış ve gider raporlarını indirin.</p>
+        </div>
+        <div class="report-export-controls">
+          <label class="report-date-field">
+            <span>Başlangıç</span>
+            <input id="report-start-date" type="date" />
+          </label>
+          <label class="report-date-field">
+            <span>Bitiş</span>
+            <input id="report-end-date" type="date" />
+          </label>
+          <div class="report-export-buttons">
+            <button id="export-pdf-btn" type="button" class="btn btn-secondary btn-sm">
+              PDF İndir
+            </button>
+            <button id="export-excel-btn" type="button" class="btn btn-primary btn-sm">
+              Excel (.xlsx) İndir
+            </button>
+          </div>
+        </div>
+      </section>
+
       <!-- Empty State for Brand-New Businesses -->
       <section id="dashboard-empty-state" class="empty-state-card hidden" aria-live="polite">
         <div class="empty-state-badge">Hoş Geldiniz</div>

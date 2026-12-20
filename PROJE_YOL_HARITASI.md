@@ -150,16 +150,16 @@ Tüm fazlarda ve `.cursor/rules/esnaf-ai-rules.mdc` kural dosyasında aşağıda
 
 ### 🔹 Faz 10: PDF/Excel Raporlama, Fonksiyonel & Uç Durum Testleri ve Optimizasyon
 > Detaylı faz dosyası: [`roadmap/faz-10.md`](roadmap/faz-10.md)
-- [ ] `ReportLab 4.2.5` ile tarih aralıklı, grafik/tablo özetli **PDF İşletme Raporu** oluşturma modülü.
-- [ ] `openpyxl 3.1.5` ile ürün, stok, satış ve finans kayıtlarını **Excel (`.xlsx`)** olarak dışa aktarma modülü.
-- [ ] `pytest` ile fonksiyonel testler ve uç durum (edge-case) senaryolarının doğrulanması:
+- [x] `ReportLab 4.2.5` ile tarih aralıklı, grafik/tablo özetli **PDF İşletme Raporu** oluşturma modülü.
+- [x] `openpyxl 3.1.5` ile ürün, stok, satış ve finans kayıtlarını **Excel (`.xlsx`)** olarak dışa aktarma modülü.
+- [x] `pytest` ile fonksiyonel testler ve uç durum (edge-case) senaryolarının doğrulanması:
   - Hiç verisi olmayan yeni işletme (boş durum kontrolü)
   - Başka işletmenin verisine yetkisiz erişim denemesi (403/404 kontrolü)
   - Bozuk veya metinsiz OCR fiş görseli yükleme
   - Negatif stok / geçersiz fiyat girişi
   - Yetersiz veriyle ML tahmin isteği (güvenli yedek/fallback mesajı)
-- [ ] Yavaş SQL sorgularının ve arayüz yüklenme hızlarının kontrol edilip iyileştirilmesi.
-- [ ] `README.md`, `PROJE_MAKALESI.md` ve `PROJE_YOL_HARITASI.md` final güncellemeleri.
+- [x] Yavaş SQL sorgularının ve arayüz yüklenme hızlarının kontrol edilip iyileştirilmesi.
+- [x] `README.md`, `PROJE_MAKALESI.md` ve `PROJE_YOL_HARITASI.md` final güncellemeleri.
 
 ---
 
