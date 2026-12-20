@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESNAF AI — Yapay Zekâ İşletme Asistanı</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="dashboard-page">
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-badge">ESNAF AI</div>
+      <nav class="topbar-nav" aria-label="Ana Modüller">
+        <a href="/products" class="nav-link">Ürünler &amp; Stok</a>
+        <a href="/sales" class="nav-link">Hızlı Satış</a>
+        <a href="/customers" class="nav-link">Müşteriler</a>
+        <a href="/finance" class="nav-link">Finans</a>
+        <a href="/receipts" class="nav-link">Fiş OCR</a>
+        <a href="/ml" class="nav-link">Tahmin &amp; Sipariş</a>
+        <a href="/assistant" class="nav-link is-active">AI Asistan</a>
+      </nav>
+    </div>
+
+    <div class="topbar-user">
+      <div class="topbar-meta">
+        <strong id="nav-business-name">Yükleniyor...</strong>
+        <span id="nav-user-name">-</span>
+      </div>
+      <span id="nav-user-role" class="role-badge">-</span>
+      <button id="nav-logout-btn" type="button" class="btn btn-secondary btn-sm">
+        Çıkış Yap
+      </button>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+    <section class="page-header">
+      <div>
+        <h1>Yapay Zekâ İşletme Asistanı</h1>
+        <p>İşletmenize özel satış, stok, finans ve ML tahmin sorularını Türkçe doğal dilde sorun; anlık yanıtlar alın.</p>
+      </div>
+      <div class="header-actions">
+        <button id="clear-chat-btn" type="button" class="btn btn-secondary btn-sm">
+          Sohbeti Temizle
+        </button>
+      </div>
+    </section>
+
+    <section class="panel-card chat-shell" aria-label="Sohbet Alanı">
+      <div class="chat-quick-bar">
+        <span class="chat-quick-label">Hızlı Sorular:</span>
+        <div id="quick-chips" class="chat-quick-chips"></div>
+      </div>
+
+      <div id="chat-messages" class="chat-messages" role="log" aria-live="polite">
+        <article class="chat-row chat-row--assistant">
+          <div class="chat-avatar" aria-hidden="true">AI</div>
+          <div class="chat-bubble chat-bubble--assistant">
+            <div class="chat-bubble-meta">
+              <strong>ESNAF AI Asistan</strong>
+              <span class="badge-info">Hazır</span>
+            </div>
+            <p class="chat-text">
+              Merhaba! Ben işletmenizin yapay zekâ asistanıyım. Yalnızca sizin işletmenize ait verileri analiz ederek en çok satan ürünlerinizi, hareketsiz stoklarınızı, azalan ürün tahminlerini ve gelir-gider durumunuzu anında özetleyebilirim.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <form id="chat-form" class="chat-input-bar" autocomplete="off">
+        <label for="chat-input" class="sr-only">Sorunuzu yazın</label>
+        <input
+          id="chat-input"
+          type="text"
+          class="chat-input"
+          placeholder="Örn: Geçen ay en çok hangi ürünü sattım?"
+          maxlength="500"
+          required
+        />
+        <button id="chat-send-btn" type="submit" class="btn btn-primary chat-send-btn">
+          Gönder
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <script src="/static/js/assistant.js"></script>
+</body>
+</html>

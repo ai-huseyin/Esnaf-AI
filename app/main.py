@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
 from app.core.database import Base, engine
 from app.models import Business, Category, Customer, Expense, CashFlowLog, Product, Receipt, Sale, SaleItem, StockMovement, User  # noqa: F401 - register ORM metadata
+from app.routers.assistant import router as assistant_router
 from app.routers.auth import router as auth_router
 from app.routers.finance import router as finance_router
 from app.routers.inventory import router as inventory_router
@@ -59,6 +60,7 @@ app.include_router(sales_router)
 app.include_router(finance_router)
 app.include_router(receipts_router)
 app.include_router(ml_router)
+app.include_router(assistant_router)
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -122,3 +124,9 @@ def serve_receipts() -> FileResponse:
 def serve_ml() -> FileResponse:
     """Serve the ML sales forecasting and smart stock reorder page."""
     return FileResponse(str(STATIC_DIR / "ml.html"))
+
+
+@app.get("/assistant", include_in_schema=False)
+def serve_assistant() -> FileResponse:
+    """Serve the natural language AI business assistant chat page."""
+    return FileResponse(str(STATIC_DIR / "assistant.html"))
