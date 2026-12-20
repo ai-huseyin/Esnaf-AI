@@ -14,6 +14,7 @@ from app.models import Business, Category, Customer, Expense, CashFlowLog, Produ
 from app.routers.auth import router as auth_router
 from app.routers.finance import router as finance_router
 from app.routers.inventory import router as inventory_router
+from app.routers.ml import router as ml_router
 from app.routers.receipts import router as receipts_router
 from app.routers.sales import router as sales_router
 
@@ -57,6 +58,7 @@ app.include_router(inventory_router)
 app.include_router(sales_router)
 app.include_router(finance_router)
 app.include_router(receipts_router)
+app.include_router(ml_router)
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -114,3 +116,9 @@ def serve_finance() -> FileResponse:
 def serve_receipts() -> FileResponse:
     """Serve the OCR receipt scanning and expense conversion page."""
     return FileResponse(str(STATIC_DIR / "receipts.html"))
+
+
+@app.get("/ml", include_in_schema=False)
+def serve_ml() -> FileResponse:
+    """Serve the ML sales forecasting and smart stock reorder page."""
+    return FileResponse(str(STATIC_DIR / "ml.html"))

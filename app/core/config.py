@@ -32,6 +32,7 @@ class Settings:
             os.getenv("MAX_RECEIPT_SIZE_BYTES", str(5 * 1024 * 1024))
         )
         self.TESSERACT_CMD: str = os.getenv("TESSERACT_CMD", "")
+        self.MODELS_DIR: str = os.getenv("MODELS_DIR", "models")
 
 
 @lru_cache

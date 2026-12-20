@@ -11,13 +11,13 @@ Geçmiş satış verilerinden günlük/haftalık/aylık satış tahmini üretmek
 - `pytest` `8.3.4`, `httpx` `0.28.1`
 
 ## Adım Adım TODO Listesi
-- [ ] `business_id` bazlı geçmiş satış verilerini Pandas/NumPy ile temizleyip zaman serisi özelliklerine (gün, hafta, ay) dönüştür.
-- [ ] Scikit-learn `1.6.0` ile günlük/haftalık/aylık Satış Tahmini regresyon modelini eğit.
-- [ ] Mevsimsel değişimleri ve satış artış/düşüş eğilimlerini (trend) hesaplayan servisi yaz.
-- [ ] Günlük ortalama satış hızı üzerinden ürün tükenme günü ve Akıllı Sipariş Önerisi hesapla.
-- [ ] Eğitilen modelleri `models/{business_id}_sales.joblib` olarak kaydet ve MAE/RMSE metriklerini logla.
-- [ ] Yetersiz geçmiş veri durumunda çökmeyen güvenli istatistiksel yedek (fallback) yanıtını ekle.
-- [ ] `/api/ml/sales-forecast` ve `/api/ml/reorder-suggestions` uçlarını ve arayüz kartlarını oluştur.
+- [x] `business_id` bazlı geçmiş satış verilerini Pandas/NumPy ile temizleyip zaman serisi özelliklerine (gün, hafta, ay) dönüştür.
+- [x] Scikit-learn `1.6.0` ile günlük/haftalık/aylık Satış Tahmini regresyon modelini eğit.
+- [x] Mevsimsel değişimleri ve satış artış/düşüş eğilimlerini (trend) hesaplayan servisi yaz.
+- [x] Günlük ortalama satış hızı üzerinden ürün tükenme günü ve Akıllı Sipariş Önerisi hesapla.
+- [x] Eğitilen modelleri `models/{business_id}_sales.joblib` olarak kaydet ve MAE/RMSE metriklerini logla.
+- [x] Yetersiz geçmiş veri durumunda çökmeyen güvenli istatistiksel yedek (fallback) yanıtını ekle.
+- [x] `/api/ml/sales-forecast` ve `/api/ml/reorder-suggestions` uçlarını ve arayüz kartlarını oluştur.
 
 ## Bu Fazda Öncelenen İlkeler
 - **Güvenlik:** Her işletmenin modeli ve eğitim verisi kendi `business_id` alanı içinde izole tutulur.
@@ -26,6 +26,6 @@ Geçmiş satış verilerinden günlük/haftalık/aylık satış tahmini üretmek
 - **Ön Yüz Kalitesi:** Sipariş önerileri aciliyet derecesine göre sarı/kırmızı rozetlerle kartlarda sunulur.
 
 ## Tamamlanma Kriteri (Test)
-- [ ] `pytest` ile model eğitimi, `.joblib` önbellek okuma ve yetersiz veri fallback testleri geçer.
-- [ ] Tahmin ve sipariş önerisi uçları makul değerler ve MAE/RMSE metrikleriyle yanıt döner.
-- [ ] Modellerin farklı `business_id` değerleri arasında karışmadığı doğrulanır.
+- [x] `pytest` ile model eğitimi, `.joblib` önbellek okuma ve yetersiz veri fallback testleri geçer.
+- [x] Tahmin ve sipariş önerisi uçları makul değerler ve MAE/RMSE metrikleriyle yanıt döner.
+- [x] Modellerin farklı `business_id` değerleri arasında karışmadığı doğrulanır.

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESNAF AI — Satış Tahmini ve Akıllı Sipariş Önerileri</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="dashboard-page">
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-badge">ESNAF AI</div>
+      <nav class="topbar-nav" aria-label="Ana Modüller">
+        <a href="/products" class="nav-link">Ürünler &amp; Stok</a>
+        <a href="/sales" class="nav-link">Hızlı Satış</a>
+        <a href="/customers" class="nav-link">Müşteriler</a>
+        <a href="/finance" class="nav-link">Finans</a>
+        <a href="/receipts" class="nav-link">Fiş OCR</a>
+        <a href="/ml" class="nav-link is-active">Tahmin &amp; Sipariş</a>
+      </nav>
+    </div>
+
+    <div class="topbar-user">
+      <div class="topbar-meta">
+        <strong id="nav-business-name">Yükleniyor...</strong>
+        <span id="nav-user-name">-</span>
+      </div>
+      <span id="nav-user-role" class="role-badge">-</span>
+      <button id="nav-logout-btn" type="button" class="btn btn-secondary btn-sm">
+        Çıkış Yap
+      </button>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+    <section class="page-header">
+      <div>
+        <h1>Yapay Zekâ Satış Tahmini ve Akıllı Stok Siparişi</h1>
+        <p>Geçmiş satış verilerinizden günlük, haftalık ve aylık ciro tahminleri ile ürün bazlı acil sipariş önerilerini görüntüleyin.</p>
+      </div>
+      <div class="header-actions">
+        <button id="retrain-btn" type="button" class="btn btn-primary">
+          Modeli Yeniden Eğit
+        </button>
+      </div>
+    </section>
+
+    <div id="ml-info-banner" class="info-banner hidden" role="status">
+      <strong id="ml-info-title">Bilgilendirme</strong>
+      <p id="ml-info-message">-</p>
+    </div>
+
+    <section class="kpi-grid">
+      <article class="kpi-card kpi-card--accent">
+        <span class="kpi-label">Günlük Satış Tahmini</span>
+        <strong id="kpi-daily-forecast" class="kpi-value">0,00 ₺</strong>
+        <span id="kpi-model-source" class="kpi-delta kpi-delta--neutral">Model: -</span>
+      </article>
+
+      <article class="kpi-card kpi-card--success">
+        <span class="kpi-label">Haftalık Satış Tahmini (7 Gün)</span>
+        <strong id="kpi-weekly-forecast" class="kpi-value">0,00 ₺</strong>
+        <span id="kpi-trend-summary" class="kpi-delta kpi-delta--neutral">Trend: -</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Aylık Satış Tahmini (30 Gün)</span>
+        <strong id="kpi-monthly-forecast" class="kpi-value">0,00 ₺</strong>
+        <span id="kpi-training-days" class="kpi-delta kpi-delta--neutral">Eğitim verisi: 0 gün</span>
+      </article>
+
+      <article class="kpi-card kpi-card--warning">
+        <span class="kpi-label">Model Doğruluk Metrikleri</span>
+        <strong id="kpi-metrics-mae" class="kpi-value">MAE: -</strong>
+        <span id="kpi-metrics-rmse" class="kpi-delta kpi-delta--neutral">RMSE: -</span>
+      </article>
+    </section>
+
+    <section class="ml-grid">
+      <article class="panel-card">
+        <div class="panel-card-header">
+          <h2>Önümüzdeki 7 Günlük Tahmin Dağılımı</h2>
+          <span id="forecast-badge" class="badge-info">Tahmin</span>
+        </div>
+        <div id="forecast-series-list" class="forecast-series-list">
+          <div class="empty-state">Tahmin verileri yükleniyor...</div>
+        </div>
+      </article>
+
+      <article class="panel-card">
+        <div class="panel-card-header">
+          <h2>Trend ve Mevsimsel Analiz</h2>
+          <span id="trend-badge" class="badge-muted">Dengeli</span>
+        </div>
+        <div class="seasonal-box">
+          <p id="seasonal-trend-text" class="seasonal-lead">-</p>
+          <div class="seasonal-stats">
+            <div class="seasonal-stat">
+              <span>En Güçlü Gün</span>
+              <strong id="seasonal-peak-day">-</strong>
+            </div>
+            <div class="seasonal-stat">
+              <span>En Sakin Gün</span>
+              <strong id="seasonal-lowest-day">-</strong>
+            </div>
+            <div class="seasonal-stat">
+              <span>Hafta Sonu Payı</span>
+              <strong id="seasonal-weekend-share">%0,0</strong>
+            </div>
+          </div>
+          <p id="seasonal-summary-text" class="seasonal-note">-</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel-card" style="margin-top: 24px;">
+      <div class="panel-card-header">
+        <div>
+          <h2>Akıllı Stok Sipariş Önerileri</h2>
+          <p id="reorder-subtitle" style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">
+            Günlük satış hızı ve kritik stok eşiklerine göre ürün bazlı sipariş önerileri.
+          </p>
+        </div>
+        <div class="reorder-controls">
+          <label class="inline-control">
+            <span>Analiz Penceresi:</span>
+            <select id="lookback-select">
+              <option value="7">Son 7 Gün</option>
+              <option value="30" selected>Son 30 Gün</option>
+              <option value="60">Son 60 Gün</option>
+            </select>
+          </label>
+          <label class="inline-control">
+            <span>Hedef Stok:</span>
+            <select id="coverage-select">
+              <option value="7">7 Günlük</option>
+              <option value="14" selected>14 Günlük</option>
+              <option value="30">30 Günlük</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="reorder-summary-bar" id="reorder-summary-bar">
+        <span class="stock-badge stock-badge--critical">Acil: <strong id="count-critical">0</strong></span>
+        <span class="stock-badge stock-badge--warning">Yakında: <strong id="count-warning">0</strong></span>
+        <span class="stock-badge stock-badge--normal">Yeterli: <strong id="count-normal">0</strong></span>
+      </div>
+
+      <div id="reorder-cards-grid" class="reorder-grid">
+        <div class="empty-state">Sipariş önerileri yükleniyor...</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/js/ml.js"></script>
+</body>
+</html>
