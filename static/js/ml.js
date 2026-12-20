@@ -217,6 +217,223 @@ function renderReorderSuggestions(data) {
     .join("");
 }
 
+function renderCustomerSegments(data) {
+  document.getElementById("segments-subtitle").textContent = data.message;
+  document.getElementById("seg-count-loyal").textContent = String(data.summary.loyal_count);
+  document.getElementById("seg-count-potential").textContent = String(data.summary.potential_count);
+  document.getElementById("seg-count-at-risk").textContent = String(data.summary.at_risk_count);
+
+  const listEl = document.getElementById("customer-segments-list");
+  if (!data.customers || data.customers.length === 0) {
+    listEl.innerHTML = '<div class="empty-state">Henüz aktif müşteri kaydı bulunmuyor.</div>';
+    return;
+  }
+
+  listEl.innerHTML = data.customers
+    .map((c) => {
+      const badgeClass =
+        c.segment === "loyal"
+          ? "stock-badge--normal"
+          : c.segment === "potential"
+            ? "stock-badge--warning"
+            : "stock-badge--critical";
+      return `
+        <article class="customer-ml-card">
+          <div class="customer-ml-card-top">
+            <div>
+              <strong>${c.full_name}</strong>
+              <div class="customer-ml-meta">${c.phone || "Telefon yok"}</div>
+            </div>
+            <span class="stock-badge ${badgeClass}">${c.segment_label}</span>
+          </div>
+          <div class="customer-ml-meta">${c.rfm_summary}</div>
+        </article>
+      `;
+    })
+    .join("");
+}
+
+function renderChurnRisk(data) {
+  document.getElementById("churn-subtitle").textContent = data.message;
+  document.getElementById("churn-count-high").textContent = String(data.high_risk_count);
+  document.getElementById("churn-count-medium").textContent = String(data.medium_risk_count);
+  document.getElementById("churn-count-low").textContent = String(data.low_risk_count);
+
+  const listEl = document.getElementById("churn-risk-list");
+  if (!data.items || data.items.length === 0) {
+    listEl.innerHTML = '<div class="empty-state">Churn analizi için aktif müşteri bulunmuyor.</div>';
+    return;
+  }
+
+  listEl.innerHTML = data.items
+    .map((item) => {
+      const badgeClass =
+        item.risk_level === "high"
+          ? "stock-badge--critical"
+          : item.risk_level === "medium"
+            ? "stock-badge--warning"
+            : "stock-badge--normal";
+      const pct = Math.round(item.churn_score * 100);
+      return `
+        <article class="customer-ml-card">
+          <div class="customer-ml-card-top">
+            <div>
+              <strong>${item.full_name}</strong>
+              <div class="customer-ml-meta">Son alışveriş: ${item.recency_days} gün önce • ${item.frequency} işlem</div>
+            </div>
+            <span class="stock-badge ${badgeClass}">${item.risk_label} (%${pct})</span>
+          </div>
+          <div class="churn-bar-track">
+            <div class="churn-bar-fill churn-bar-fill--${item.risk_level}" style="width: ${Math.max(4, pct)}%"></div>
+          </div>
+          <div class="customer-ml-meta"><strong>Öneri:</strong> ${item.recommended_action}</div>
+          <div class="campaign-box">
+            <span>${item.campaign_message}</span>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm copy-campaign-btn"
+              data-message="${item.campaign_message.replace(/"/g, "&quot;")}"
+              style="align-self: flex-start;"
+            >
+              Mesajı Kopyala
+            </button>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+
+  listEl.querySelectorAll(".copy-campaign-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const text = btn.getAttribute("data-message") || "";
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("Kampanya mesajı panoya kopyalandı.", "success");
+      } catch {
+        showToast("Panoya kopyalama başarısız oldu.", "error");
+      }
+    });
+  });
+}
+
+async function loadCustomerSegments(retrain = false) {
+  const response = await apiFetch(`/api/ml/customer-segments?retrain=${retrain ? "true" : "false"}`);
+  if (!response) return;
+  const data = await response.json();
+  if (!response.ok) {
+    showToast(data.detail || "Müşteri segmentasyonu yüklenemedi.", "error");
+    return;
+  }
+  renderCustomerSegments(data);
+  if (retrain) {
+    showToast("Müşteri segmentasyonu güncellendi.", "success");
+  }
+}
+
+async function loadChurnRisk(retrain = false) {
+  const response = await apiFetch(`/api/ml/churn-risk?retrain=${retrain ? "true" : "false"}`);
+  if (!response) return;
+  const data = await response.json();
+  if (!response.ok) {
+    showToast(data.detail || "Churn risk analizi yüklenemedi.", "error");
+    return;
+  }
+  renderChurnRisk(data);
+  if (retrain) {
+    showToast("Churn risk skorları güncellendi.", "success");
+  }
+}
+
+function renderPriceSimulation(data) {
+  document.getElementById("sim-res-price").textContent =
+    `${formatCurrency(data.current_price)} → ${formatCurrency(data.simulated_price)}`;
+  document.getElementById("sim-res-cost").textContent =
+    `Maliyet: ${formatCurrency(data.cost_price)} | Marj: %${data.simulated_margin_percent.toFixed(1)}`;
+
+  document.getElementById("sim-res-units").textContent =
+    `${data.estimated_monthly_units} ${data.unit}/ay`;
+  const unitSign = data.unit_change_percent > 0 ? "+" : "";
+  document.getElementById("sim-res-units-delta").textContent =
+    `Mevcut: ${data.current_monthly_units} (${unitSign}%${data.unit_change_percent.toFixed(1)})`;
+
+  document.getElementById("sim-res-revenue").textContent = formatCurrency(data.estimated_monthly_revenue);
+  document.getElementById("sim-res-revenue-prev").textContent =
+    `Mevcut: ${formatCurrency(data.current_monthly_revenue)}`;
+
+  document.getElementById("sim-res-profit").textContent = formatCurrency(data.estimated_monthly_profit);
+  const profitSign = data.profit_change_amount > 0 ? "+" : "";
+  document.getElementById("sim-res-profit-delta").textContent =
+    `Fark: ${profitSign}${formatCurrency(data.profit_change_amount)} (${profitSign}%${data.profit_change_percent.toFixed(1)})`;
+
+  const alertBox = document.getElementById("sim-below-cost-alert");
+  if (data.is_below_cost) {
+    document.getElementById("sim-below-cost-text").textContent = data.recommendation;
+    alertBox.classList.remove("hidden");
+  } else {
+    alertBox.classList.add("hidden");
+  }
+
+  document.getElementById("sim-recommendation").textContent = data.recommendation;
+}
+
+let simDebounceTimer = null;
+
+function schedulePriceSimulation() {
+  clearTimeout(simDebounceTimer);
+  simDebounceTimer = setTimeout(runPriceSimulation, 150);
+}
+
+async function runPriceSimulation() {
+  const productId = Number(document.getElementById("sim-product-select").value);
+  if (!productId) return;
+
+  const pct = Number(document.getElementById("sim-price-input").value || 0);
+  const elasticity = Number(document.getElementById("sim-elasticity-select").value || -1.2);
+
+  const response = await apiFetch("/api/ml/price-simulation", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      product_id: productId,
+      price_change_percent: pct,
+      elasticity,
+      lookback_days: 30,
+    }),
+  });
+  if (!response) return;
+  const data = await response.json();
+  if (!response.ok) {
+    showToast(data.detail || "Fiyat simülasyonu hesaplanamadı.", "error");
+    return;
+  }
+  renderPriceSimulation(data);
+}
+
+async function loadSimulationProducts() {
+  const select = document.getElementById("sim-product-select");
+  const response = await apiFetch("/api/products?limit=100");
+  if (!response || !response.ok) {
+    select.innerHTML = '<option value="">Ürünler yüklenemedi</option>';
+    return;
+  }
+  const data = await response.json();
+  const products = (data.items || []).filter((p) => p.is_active);
+  if (products.length === 0) {
+    select.innerHTML = '<option value="">Aktif ürün bulunmuyor</option>';
+    document.getElementById("sim-recommendation").textContent =
+      "Simülasyon için önce Ürünler & Stok sayfasından aktif ürün ekleyin.";
+    return;
+  }
+
+  select.innerHTML = products
+    .map(
+      (p) =>
+        `<option value="${p.id}">${p.name} (${formatCurrency(p.sale_price)})</option>`
+    )
+    .join("");
+  await runPriceSimulation();
+}
+
 async function loadSalesForecast(retrain = false) {
   const response = await apiFetch(`/api/ml/sales-forecast?retrain=${retrain ? "true" : "false"}`);
   if (!response) return;
@@ -257,6 +474,29 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("lookback-select").addEventListener("change", loadReorderSuggestions);
   document.getElementById("coverage-select").addEventListener("change", loadReorderSuggestions);
 
+  document.getElementById("retrain-segments-btn").addEventListener("click", () => loadCustomerSegments(true));
+  document.getElementById("retrain-churn-btn").addEventListener("click", () => loadChurnRisk(true));
+
+  const rangeEl = document.getElementById("sim-price-range");
+  const inputEl = document.getElementById("sim-price-input");
+  rangeEl.addEventListener("input", () => {
+    inputEl.value = rangeEl.value;
+    schedulePriceSimulation();
+  });
+  inputEl.addEventListener("input", () => {
+    const clamped = Math.max(-50, Math.min(100, Number(inputEl.value || 0)));
+    rangeEl.value = String(clamped);
+    schedulePriceSimulation();
+  });
+  document.getElementById("sim-product-select").addEventListener("change", runPriceSimulation);
+  document.getElementById("sim-elasticity-select").addEventListener("change", runPriceSimulation);
+
   await loadUserHeader();
-  await Promise.all([loadSalesForecast(false), loadReorderSuggestions()]);
+  await Promise.all([
+    loadSalesForecast(false),
+    loadReorderSuggestions(),
+    loadCustomerSegments(false),
+    loadChurnRisk(false),
+    loadSimulationProducts(),
+  ]);
 });

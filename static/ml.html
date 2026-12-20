@@ -153,6 +153,122 @@
         <div class="empty-state">Sipariş önerileri yükleniyor...</div>
       </div>
     </section>
+
+    <section class="panel-card" style="margin-top: 24px;" id="price-simulation-panel">
+      <div class="panel-card-header">
+        <div>
+          <h2>Akıllı Fiyatlandırma Simülasyonu</h2>
+          <p id="sim-subtitle" style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">
+            Fiyat değişim oranını ayarlayarak tahmini satış hacmi, ciro ve net kâr etkisini anlık görün.
+          </p>
+        </div>
+      </div>
+
+      <div class="sim-controls-grid">
+        <label class="sim-field">
+          <span>Ürün Seçimi</span>
+          <select id="sim-product-select">
+            <option value="">Ürünler yükleniyor...</option>
+          </select>
+        </label>
+
+        <div class="sim-field">
+          <span>Fiyat Değişim Oranı (%)</span>
+          <div class="sim-slider-row">
+            <input id="sim-price-range" type="range" min="-50" max="100" step="1" value="10" />
+            <input id="sim-price-input" type="number" min="-80" max="200" step="1" value="10" />
+          </div>
+        </div>
+
+        <label class="sim-field">
+          <span>Talep Esnekliği</span>
+          <select id="sim-elasticity-select">
+            <option value="-0.5">Düşük Esneklik (-0.5) — Zorunlu Ürün</option>
+            <option value="-1.2" selected>Normal Esneklik (-1.2) — Standart</option>
+            <option value="-2.0">Yüksek Esneklik (-2.0) — Rekabetçi Ürün</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="sim-below-cost-alert" class="info-banner hidden" role="alert" style="margin-top: 14px;">
+        <strong>Maliyet Altı Fiyat Uyarısı</strong>
+        <p id="sim-below-cost-text">-</p>
+      </div>
+
+      <div class="sim-results-grid" id="sim-results-grid">
+        <div class="sim-metric-box">
+          <span>Mevcut &rarr; Simüle Fiyat</span>
+          <strong id="sim-res-price">-</strong>
+          <small id="sim-res-cost">Maliyet: -</small>
+        </div>
+        <div class="sim-metric-box">
+          <span>Tahmini Aylık Satış</span>
+          <strong id="sim-res-units">-</strong>
+          <small id="sim-res-units-delta">Değişim: -</small>
+        </div>
+        <div class="sim-metric-box">
+          <span>Tahmini Aylık Ciro</span>
+          <strong id="sim-res-revenue">-</strong>
+          <small id="sim-res-revenue-prev">Mevcut: -</small>
+        </div>
+        <div class="sim-metric-box">
+          <span>Tahmini Aylık Net Kâr</span>
+          <strong id="sim-res-profit">-</strong>
+          <small id="sim-res-profit-delta">Kâr farkı: -</small>
+        </div>
+      </div>
+      <p id="sim-recommendation" class="seasonal-note" style="margin-top: 12px;">Ürün seçildiğinde simülasyon hesaplanır.</p>
+    </section>
+
+    <section class="ml-grid" style="margin-top: 24px;">
+      <article class="panel-card">
+        <div class="panel-card-header">
+          <div>
+            <h2>Müşteri Segmentasyonu (K-Means RFM)</h2>
+            <p id="segments-subtitle" style="color: var(--text-secondary); font-size: 0.88rem; margin-top: 4px;">
+              Sıklık, güncellik ve harcama metriklerine göre müşteri grupları.
+            </p>
+          </div>
+          <button id="retrain-segments-btn" type="button" class="btn btn-secondary btn-sm">
+            Yeniden Segmentle
+          </button>
+        </div>
+
+        <div class="reorder-summary-bar">
+          <span class="stock-badge stock-badge--normal">Sadık: <strong id="seg-count-loyal">0</strong></span>
+          <span class="stock-badge stock-badge--warning">Potansiyel: <strong id="seg-count-potential">0</strong></span>
+          <span class="stock-badge stock-badge--critical">Riskli: <strong id="seg-count-at-risk">0</strong></span>
+        </div>
+
+        <div id="customer-segments-list" class="customer-ml-list">
+          <div class="empty-state">Müşteri segmentleri yükleniyor...</div>
+        </div>
+      </article>
+
+      <article class="panel-card">
+        <div class="panel-card-header">
+          <div>
+            <h2>Churn (Kayıp) Riski &amp; Geri Kazanım</h2>
+            <p id="churn-subtitle" style="color: var(--text-secondary); font-size: 0.88rem; margin-top: 4px;">
+              Uzun süredir alışveriş yapmayan müşteriler için risk skoru ve kampanya önerileri.
+            </p>
+          </div>
+          <button id="retrain-churn-btn" type="button" class="btn btn-secondary btn-sm">
+            Riskleri Güncelle
+          </button>
+        </div>
+
+        <div class="reorder-summary-bar">
+          <span class="stock-badge stock-badge--critical">Yüksek Risk: <strong id="churn-count-high">0</strong></span>
+          <span class="stock-badge stock-badge--warning">Orta Risk: <strong id="churn-count-medium">0</strong></span>
+          <span class="stock-badge stock-badge--normal">Düşük Risk: <strong id="churn-count-low">0</strong></span>
+        </div>
+
+        <div id="churn-risk-list" class="customer-ml-list">
+          <div class="empty-state">Churn risk skorları yükleniyor...</div>
+        </div>
+      </article>
+    </section>
   </main>
 
   <script src="/static/js/ml.js"></script>

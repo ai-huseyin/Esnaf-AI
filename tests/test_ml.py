@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models.inventory import Product
-from app.models.sales import PaymentMethod, Sale, SaleItem
+from app.models.sales import Customer, PaymentMethod, Sale, SaleItem
 from app.services import ml_service
 
 
@@ -323,3 +323,246 @@ def test_ml_tenant_isolation_and_auth_required(
     assert reorder_b.status_code == 200
     assert reorder_b.json()["total_products"] == 0
     assert reorder_b.json()["items"] == []
+
+
+# ---------------------------------------------------------------------------
+# Phase 7 Tests: Customer RFM / K-Means, Churn Risk & Price Simulation
+# ---------------------------------------------------------------------------
+
+
+def _seed_customer_with_sales(
+    db_session: Session,
+    business_id: int,
+    full_name: str,
+    recency_days: int,
+    purchase_count: int,
+    amount_per_purchase: float,
+) -> Customer:
+    """Create an active customer with deterministic purchase history."""
+    now = datetime.now(timezone.utc)
+    customer = Customer(
+        business_id=business_id,
+        full_name=full_name,
+        phone="05550000000",
+        is_active=True,
+        created_at=now - timedelta(days=max(recency_days + 10, 100)),
+    )
+    db_session.add(customer)
+    db_session.flush()
+
+    for idx in range(purchase_count):
+        sale_dt = now - timedelta(days=recency_days + idx * 3)
+        amt = Decimal(str(round(amount_per_purchase, 2)))
+        db_session.add(
+            Sale(
+                business_id=business_id,
+                customer_id=customer.id,
+                payment_method=PaymentMethod.CARD,
+                total_amount=amt,
+                discount_amount=Decimal("0.00"),
+                final_amount=amt,
+                sale_date=sale_dt,
+            )
+        )
+    db_session.commit()
+    return customer
+
+
+def test_customer_segments_and_churn_fallback_when_insufficient_customers(
+    client: TestClient,
+    db_session: Session,
+    _isolated_models_dir: Path,
+) -> None:
+    """Fewer than 6 customers safely falls back to rule-based RFM & heuristic churn."""
+    token, business_id = _register_and_login(
+        client, "cust_fallback@example.com", "Küçük Esnaf"
+    )
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # 0 customers -> empty fallback
+    seg_empty = client.get("/api/ml/customer-segments", headers=headers)
+    assert seg_empty.status_code == 200
+    assert seg_empty.json()["is_fallback"] is True
+    assert seg_empty.json()["total_customers"] == 0
+
+    churn_empty = client.get("/api/ml/churn-risk", headers=headers)
+    assert churn_empty.status_code == 200
+    assert churn_empty.json()["is_fallback"] is True
+    assert churn_empty.json()["total_customers"] == 0
+
+    # 3 customers (< 6) -> rule fallback
+    _seed_customer_with_sales(db_session, business_id, "Sadık Ayşe", recency_days=3, purchase_count=5, amount_per_purchase=400.0)
+    _seed_customer_with_sales(db_session, business_id, "Potansiyel Mehmet", recency_days=25, purchase_count=2, amount_per_purchase=200.0)
+    _seed_customer_with_sales(db_session, business_id, "Riskli Ali", recency_days=75, purchase_count=1, amount_per_purchase=100.0)
+
+    seg_res = client.get("/api/ml/customer-segments", headers=headers)
+    assert seg_res.status_code == 200, seg_res.text
+    seg_data = seg_res.json()
+    assert seg_data["is_fallback"] is True
+    assert seg_data["model_type"] == "rfm_rule_fallback"
+    assert seg_data["summary"]["loyal_count"] == 1
+    assert seg_data["summary"]["potential_count"] == 1
+    assert seg_data["summary"]["at_risk_count"] == 1
+    assert not (_isolated_models_dir / f"{business_id}_customer_segments.joblib").exists()
+
+    churn_res = client.get("/api/ml/churn-risk", headers=headers)
+    assert churn_res.status_code == 200, churn_res.text
+    churn_data = churn_res.json()
+    assert churn_data["is_fallback"] is True
+    assert churn_data["model_type"] == "heuristic_fallback"
+    for item in churn_data["items"]:
+        assert 0.0 <= item["churn_score"] <= 1.0
+        assert item["recommended_action"]
+        assert item["campaign_message"]
+    assert not (_isolated_models_dir / f"{business_id}_churn.joblib").exists()
+
+
+def test_customer_segments_kmeans_and_churn_model_with_joblib_cache(
+    client: TestClient,
+    db_session: Session,
+    _isolated_models_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Sufficient customers train K-Means & LogisticRegression, persist .joblib, and serve from cache."""
+    token, business_id = _register_and_login(
+        client, "cust_ml@example.com", "Büyük Market"
+    )
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # 3 Loyal, 3 Potential, 3 At-Risk customers
+    for i in range(3):
+        _seed_customer_with_sales(db_session, business_id, f"Sadık {i}", recency_days=2 + i, purchase_count=8 + i, amount_per_purchase=500.0)
+        _seed_customer_with_sales(db_session, business_id, f"Potansiyel {i}", recency_days=18 + i * 2, purchase_count=3, amount_per_purchase=220.0)
+        _seed_customer_with_sales(db_session, business_id, f"Riskli {i}", recency_days=65 + i * 10, purchase_count=1, amount_per_purchase=80.0)
+
+    # First call trains K-Means and saves .joblib
+    seg_first = client.get("/api/ml/customer-segments", headers=headers)
+    assert seg_first.status_code == 200, seg_first.text
+    seg_data = seg_first.json()
+    assert seg_data["is_fallback"] is False
+    assert seg_data["model_type"] == "kmeans"
+    assert seg_data["model_cached"] is False
+    assert seg_data["total_customers"] == 9
+    assert (_isolated_models_dir / f"{business_id}_customer_segments.joblib").exists()
+    assert (
+        seg_data["summary"]["loyal_count"]
+        + seg_data["summary"]["potential_count"]
+        + seg_data["summary"]["at_risk_count"]
+        == 9
+    )
+
+    # First call trains Churn model and saves .joblib
+    churn_first = client.get("/api/ml/churn-risk", headers=headers)
+    assert churn_first.status_code == 200, churn_first.text
+    churn_data = churn_first.json()
+    assert churn_data["is_fallback"] is False
+    assert churn_data["model_type"] == "logistic_regression"
+    assert churn_data["model_cached"] is False
+    assert (_isolated_models_dir / f"{business_id}_churn.joblib").exists()
+    for item in churn_data["items"]:
+        assert 0.0 <= item["churn_score"] <= 1.0
+        assert item["risk_level"] in ("high", "medium", "low")
+
+    # Second calls must load from .joblib cache without retraining
+    def _fail_retrain(*_args, **_kwargs):
+        raise AssertionError("Should load from .joblib cache, not retrain.")
+
+    monkeypatch.setattr(ml_service, "_train_and_save_kmeans", _fail_retrain)
+    monkeypatch.setattr(ml_service, "_train_and_save_churn_model", _fail_retrain)
+
+    seg_cached = client.get("/api/ml/customer-segments", headers=headers)
+    assert seg_cached.status_code == 200
+    assert seg_cached.json()["model_cached"] is True
+
+    churn_cached = client.get("/api/ml/churn-risk", headers=headers)
+    assert churn_cached.status_code == 200
+    assert churn_cached.json()["model_cached"] is True
+
+
+def test_price_simulation_elasticity_below_cost_and_tenant_isolation(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    """Price simulation computes demand/profit elasticity, warns below cost, and enforces tenant isolation."""
+    token_a, biz_a = _register_and_login(client, "sim_a@example.com", "Simülasyon A")
+    token_b, _biz_b = _register_and_login(client, "sim_b@example.com", "Simülasyon B")
+
+    product = Product(
+        business_id=biz_a,
+        name="Zeytinyağı 1L",
+        unit="Şişe",
+        cost_price=Decimal("50.00"),
+        sale_price=Decimal("100.00"),
+        stock_quantity=40,
+        min_stock_level=5,
+    )
+    db_session.add(product)
+    db_session.flush()
+
+    sale = Sale(
+        business_id=biz_a,
+        payment_method=PaymentMethod.CASH,
+        total_amount=Decimal("3000.00"),
+        discount_amount=Decimal("0.00"),
+        final_amount=Decimal("3000.00"),
+        sale_date=datetime.now(timezone.utc) - timedelta(days=5),
+    )
+    db_session.add(sale)
+    db_session.flush()
+
+    db_session.add(
+        SaleItem(
+            business_id=biz_a,
+            sale_id=sale.id,
+            product_id=product.id,
+            product_name=product.name,
+            quantity=30,
+            unit_price=Decimal("100.00"),
+            line_total=Decimal("3000.00"),
+        )
+    )
+    db_session.commit()
+
+    # +20% price increase with elasticity -1.2 -> -24% demand -> 23 units
+    res_up = client.post(
+        "/api/ml/price-simulation",
+        json={
+            "product_id": product.id,
+            "price_change_percent": 20.0,
+            "elasticity": -1.2,
+            "lookback_days": 30,
+        },
+        headers={"Authorization": f"Bearer {token_a}"},
+    )
+    assert res_up.status_code == 200, res_up.text
+    up_data = res_up.json()
+    assert up_data["current_price"] == 100.0
+    assert up_data["simulated_price"] == 120.0
+    assert up_data["current_monthly_units"] == 30
+    assert up_data["estimated_monthly_units"] == 23
+    assert up_data["is_below_cost"] is False
+    assert up_data["estimated_monthly_profit"] > up_data["current_monthly_profit"]
+
+    # -60% discount -> simulated price 40.0 < cost 50.0 -> below cost warning
+    res_down = client.post(
+        "/api/ml/price-simulation",
+        json={
+            "product_id": product.id,
+            "price_change_percent": -60.0,
+            "elasticity": -1.2,
+            "lookback_days": 30,
+        },
+        headers={"Authorization": f"Bearer {token_a}"},
+    )
+    assert res_down.status_code == 200, res_down.text
+    down_data = res_down.json()
+    assert down_data["simulated_price"] == 40.0
+    assert down_data["is_below_cost"] is True
+
+    # Tenant isolation: business B cannot simulate business A's product
+    res_cross = client.post(
+        "/api/ml/price-simulation",
+        json={"product_id": product.id, "price_change_percent": 10.0},
+        headers={"Authorization": f"Bearer {token_b}"},
+    )
+    assert res_cross.status_code == 404

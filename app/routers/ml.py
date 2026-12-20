@@ -5,7 +5,14 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import get_current_business_id
-from app.schemas.ml import ReorderSuggestionsResponse, SalesForecastResponse
+from app.schemas.ml import (
+    ChurnRiskResponse,
+    CustomerSegmentsResponse,
+    PriceSimulationRequest,
+    PriceSimulationResponse,
+    ReorderSuggestionsResponse,
+    SalesForecastResponse,
+)
 from app.services import ml_service
 
 router = APIRouter(prefix="/api/ml", tags=["Makine Öğrenmesi & Tahmin"])
@@ -38,4 +45,46 @@ def get_reorder_suggestions(
         business_id=business_id,
         lookback_days=lookback_days,
         target_coverage_days=target_coverage_days,
+    )
+
+
+@router.get("/customer-segments", response_model=CustomerSegmentsResponse)
+def get_customer_segments(
+    retrain: bool = Query(default=False, description="K-Means modelini önbellekten okumak yerine yeniden eğit"),
+    business_id: int = Depends(get_current_business_id),
+    db: Session = Depends(get_db),
+) -> CustomerSegmentsResponse:
+    """Segment customers into Sadık, Potansiyel, and Riskli via K-Means RFM clustering."""
+    return ml_service.get_customer_segments(
+        db=db,
+        business_id=business_id,
+        retrain=retrain,
+    )
+
+
+@router.get("/churn-risk", response_model=ChurnRiskResponse)
+def get_churn_risk(
+    retrain: bool = Query(default=False, description="Churn modelini önbellekten okumak yerine yeniden eğit"),
+    business_id: int = Depends(get_current_business_id),
+    db: Session = Depends(get_db),
+) -> ChurnRiskResponse:
+    """Score customer churn risk (0-1) and return automated retention campaign suggestions."""
+    return ml_service.get_churn_risk(
+        db=db,
+        business_id=business_id,
+        retrain=retrain,
+    )
+
+
+@router.post("/price-simulation", response_model=PriceSimulationResponse)
+def post_price_simulation(
+    payload: PriceSimulationRequest,
+    business_id: int = Depends(get_current_business_id),
+    db: Session = Depends(get_db),
+) -> PriceSimulationResponse:
+    """Simulate demand, revenue, and net profit impact of a product price change."""
+    return ml_service.simulate_price(
+        db=db,
+        business_id=business_id,
+        payload=payload,
     )
