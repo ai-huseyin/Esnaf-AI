@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import get_current_business_id
+from app.core.rate_limit import rate_limit
 from app.schemas.ml import (
     ChurnRiskResponse,
     CustomerSegmentsResponse,
@@ -15,7 +16,11 @@ from app.schemas.ml import (
 )
 from app.services import ml_service
 
-router = APIRouter(prefix="/api/ml", tags=["Makine Öğrenmesi & Tahmin"])
+router = APIRouter(
+    prefix="/api/ml",
+    tags=["Makine Öğrenmesi & Tahmin"],
+    dependencies=[Depends(rate_limit("ml_analysis", max_requests=20, window_seconds=60))],
+)
 
 
 @router.get("/sales-forecast", response_model=SalesForecastResponse)

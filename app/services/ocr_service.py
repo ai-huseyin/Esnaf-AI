@@ -15,6 +15,9 @@ from pytesseract import TesseractError, TesseractNotFoundError
 
 from app.core.config import settings
 
+# Decompression Bomb protection (max 25 megapixels)
+Image.MAX_IMAGE_PIXELS = 25_000_000
+
 ALLOWED_EXTENSIONS: dict[str, str] = {
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
@@ -23,6 +26,11 @@ ALLOWED_EXTENSIONS: dict[str, str] = {
 }
 
 ALLOWED_PIL_FORMATS: set[str] = {"JPEG", "PNG", "WEBP"}
+_FORMAT_TO_EXT_MIME: dict[str, tuple[str, str]] = {
+    "JPEG": (".jpg", "image/jpeg"),
+    "PNG": (".png", "image/png"),
+    "WEBP": (".webp", "image/webp"),
+}
 
 _SKIP_MERCHANT_KEYWORDS = (
     "FİŞ",
@@ -98,13 +106,40 @@ def get_upload_root() -> Path:
     return root.resolve()
 
 
+def _detect_magic_format(content: bytes) -> str | None:
+    """Inspect magic bytes to determine real image format (JPEG, PNG, WEBP)."""
+    if content.startswith(b"\xff\xd8\xff"):
+        return "JPEG"
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "PNG"
+    if len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "WEBP"
+    return None
+
+
+def strip_image_metadata(content: bytes, target_format: str) -> bytes:
+    """Re-encode image without EXIF or embedded metadata while preserving orientation."""
+    with Image.open(io.BytesIO(content)) as img:
+        img = ImageOps.exif_transpose(img)
+        if target_format == "JPEG" and img.mode not in ("RGB", "L"):
+            img = img.convert("RGB")
+        output = io.BytesIO()
+        save_kwargs: dict[str, object] = {}
+        if target_format == "JPEG":
+            save_kwargs["quality"] = 92
+        elif target_format == "WEBP":
+            save_kwargs["quality"] = 90
+        img.save(output, format=target_format, **save_kwargs)
+        return output.getvalue()
+
+
 def validate_receipt_upload(
     filename: str | None,
     content: bytes,
 ) -> tuple[str, str]:
-    """Validate extension, file size (max 5 MB), and image integrity.
+    """Validate magic bytes, file size (max 5 MB), and Pillow image integrity.
 
-    Returns (normalized_extension, canonical_mime_type).
+    Returns (canonical_extension, canonical_mime_type) derived from real content.
     """
     if not filename:
         raise HTTPException(
@@ -133,23 +168,35 @@ def validate_receipt_upload(
             detail=f"Dosya boyutu çok büyük. Maksimum {max_mb:.0f} MB yüklenebilir.",
         )
 
+    magic_format = _detect_magic_format(content)
+    if magic_format not in ALLOWED_PIL_FORMATS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Dosya içeriği geçerli bir JPG, PNG veya WEBP görseli değil.",
+        )
+
     try:
         with Image.open(io.BytesIO(content)) as img:
             img_format = (img.format or "").upper()
             img.verify()
+    except Image.DecompressionBombError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Görsel çözünürlüğü güvenlik sınırını aşıyor.",
+        ) from exc
     except (UnidentifiedImageError, OSError, ValueError) as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Geçersiz veya bozuk görsel dosyası. Lütfen geçerli bir fiş fotoğrafı yükleyin.",
         ) from exc
 
-    if img_format not in ALLOWED_PIL_FORMATS:
+    if img_format not in ALLOWED_PIL_FORMATS or img_format != magic_format:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Görsel içeriği desteklenen formatlarla (JPG, PNG, WEBP) eşleşmiyor.",
         )
 
-    return ext, ALLOWED_EXTENSIONS[ext]
+    return _FORMAT_TO_EXT_MIME[img_format]
 
 
 def save_receipt_file(business_id: int, ext: str, content: bytes) -> tuple[str, Path]:

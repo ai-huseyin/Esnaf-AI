@@ -5,9 +5,11 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import get_current_business_id, get_current_user, require_owner
+from app.core.rate_limit import rate_limit
 from app.models.inventory import StockMovementType
 from app.models.user import User
 from app.schemas.inventory import (
+    BarcodeLookupResponse,
     CategoryCreate,
     CategoryListResponse,
     CategoryRead,
@@ -21,8 +23,11 @@ from app.schemas.inventory import (
     StockMovementListResponse,
     StockMovementRead,
     StockStatusType,
+    VoiceParseRequest,
+    VoiceParseResponse,
 )
 from app.services import inventory_service
+from app.services.voice_parser import parse_voice_product_text
 
 router = APIRouter(prefix="/api", tags=["Ürün ve Stok Yönetimi"])
 
@@ -176,6 +181,31 @@ def list_inactive_products(
         offset=offset,
         days_threshold=days,
     )
+
+
+@router.get("/products/barcode-lookup/{barcode}", response_model=BarcodeLookupResponse)
+async def barcode_lookup(
+    barcode: str,
+    current_user: User = Depends(get_current_user),
+    _: None = Depends(rate_limit("barcode_lookup", max_requests=30, window_seconds=60)),
+    db: Session = Depends(get_db),
+) -> BarcodeLookupResponse:
+    """Look up a barcode in local business inventory first, then OpenFoodFacts."""
+    return await inventory_service.lookup_product_by_barcode(
+        db=db,
+        business_id=current_user.business_id,
+        barcode=barcode,
+    )
+
+
+@router.post("/products/parse-voice", response_model=VoiceParseResponse)
+def parse_voice_product(
+    payload: VoiceParseRequest,
+    _current_user: User = Depends(get_current_user),
+    _: None = Depends(rate_limit("voice_parse", max_requests=30, window_seconds=60)),
+) -> VoiceParseResponse:
+    """Parse a Turkish spoken or typed product command into structured product fields."""
+    return parse_voice_product_text(payload.text)
 
 
 @router.get("/products/{product_id}", response_model=ProductRead)

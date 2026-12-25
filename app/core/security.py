@@ -9,10 +9,14 @@ from jose import JWTError, jwt
 from app.core.config import settings
 
 
+BCRYPT_ROUNDS = 12
+JWT_ALGORITHM = "HS256"
+
+
 def hash_password(password: str) -> str:
-    """Hash a plaintext password using bcrypt."""
+    """Hash a plaintext password using bcrypt with explicit cost factor."""
     password_bytes = password.encode("utf-8")[:72]
-    salt = bcrypt.gensalt()
+    salt = bcrypt.gensalt(rounds=BCRYPT_ROUNDS)
     return bcrypt.hashpw(password_bytes, salt).decode("utf-8")
 
 
@@ -37,17 +41,27 @@ def create_access_token(
         expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     )
     to_encode.update({"exp": expire})
-    return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=JWT_ALGORITHM)
 
 
 def decode_access_token(token: str) -> dict[str, Any] | None:
-    """Decode and validate a JWT access token; return None on failure."""
+    """Decode and validate a JWT access token; return None on failure.
+
+    Strictly locks algorithm to HS256 (rejects 'none' or mismatched algorithms)
+    and requires a valid 'exp' claim.
+    """
     try:
+        header = jwt.get_unverified_header(token)
+        if header.get("alg") != JWT_ALGORITHM:
+            return None
         payload = jwt.decode(
             token,
             settings.SECRET_KEY,
-            algorithms=[settings.ALGORITHM],
+            algorithms=[JWT_ALGORITHM],
+            options={"require_exp": True, "verify_exp": True},
         )
+        if "exp" not in payload:
+            return None
         return payload
     except JWTError:
         return None

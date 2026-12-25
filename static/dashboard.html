@@ -159,25 +159,25 @@
 
       <!-- KPI Cards -->
       <section id="dashboard-kpi-grid" class="kpi-grid" aria-label="Temel Performans Göstergeleri">
-        <article class="kpi-card kpi-card--accent" onclick="window.location.href='/sales'">
+        <article class="kpi-card kpi-card--accent" data-href="/sales" role="link" tabindex="0">
           <span class="kpi-label">Toplam Satış (Son 30 Gün)</span>
           <strong id="kpi-total-sales" class="kpi-value">0,00 ₺</strong>
           <span id="kpi-sales-change" class="kpi-delta kpi-delta--neutral">Önceki döneme göre: -</span>
         </article>
 
-        <article class="kpi-card kpi-card--success" onclick="window.location.href='/finance'">
+        <article class="kpi-card kpi-card--success" data-href="/finance" role="link" tabindex="0">
           <span class="kpi-label">Net Kâr (Son 30 Gün)</span>
           <strong id="kpi-net-profit" class="kpi-value">0,00 ₺</strong>
           <span id="kpi-profit-change" class="kpi-delta kpi-delta--neutral">Önceki döneme göre: -</span>
         </article>
 
-        <article class="kpi-card kpi-card--warning" onclick="window.location.href='/products'">
+        <article class="kpi-card kpi-card--warning" data-href="/products" role="link" tabindex="0">
           <span class="kpi-label">Kritik Stok Sayısı</span>
           <strong id="kpi-critical-stock" class="kpi-value">0</strong>
           <span id="kpi-product-count" class="kpi-delta kpi-delta--neutral">Toplam ürün: 0</span>
         </article>
 
-        <article class="kpi-card" onclick="window.location.href='/customers'">
+        <article class="kpi-card" data-href="/customers" role="link" tabindex="0">
           <span class="kpi-label">Aktif Müşteri</span>
           <strong id="kpi-active-customers" class="kpi-value">0</strong>
           <span id="kpi-forecast-monthly" class="kpi-delta kpi-delta--neutral">Gelecek ay tahmini: 0,00 ₺</span>

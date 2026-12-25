@@ -20,6 +20,7 @@ from app.services.ocr_service import (
     get_upload_root,
     run_ocr_on_image_bytes,
     save_receipt_file,
+    strip_image_metadata,
     validate_receipt_upload,
 )
 
@@ -76,15 +77,18 @@ def process_upload_and_ocr(
     filename: str | None,
     content: bytes,
 ) -> tuple[str, str, str, Path, OcrExtractionResult]:
-    """Validate, store, preprocess, and run OCR on uploaded receipt bytes (thread-safe)."""
+    """Validate, strip EXIF, store with UUID name, and run OCR on receipt bytes."""
     ext, mime_type = validate_receipt_upload(filename=filename, content=content)
+    format_map = {".jpg": "JPEG", ".png": "PNG", ".webp": "WEBP"}
+    clean_content = strip_image_metadata(content, format_map[ext])
     stored_filename, saved_path = save_receipt_file(
         business_id=business_id,
         ext=ext,
-        content=content,
+        content=clean_content,
     )
-    ocr_result = run_ocr_on_image_bytes(content)
-    return stored_filename, mime_type, filename or stored_filename, saved_path, ocr_result
+    safe_original_name = Path(filename).name if filename else stored_filename
+    ocr_result = run_ocr_on_image_bytes(clean_content)
+    return stored_filename, mime_type, safe_original_name, saved_path, ocr_result
 
 
 def create_receipt_record(

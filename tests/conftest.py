@@ -14,6 +14,7 @@ os.environ["APP_ENV"] = "test"
 os.environ["SECRET_KEY"] = "esnaf-ai-test-secret-key"
 
 from app.core.database import Base, get_db  # noqa: E402
+from app.core.rate_limit import reset_rate_limiter  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -44,7 +45,9 @@ def fixture_client(db_session: Session) -> Generator[TestClient, None, None]:
     def override_get_db() -> Generator[Session, None, None]:
         yield db_session
 
+    reset_rate_limiter()
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+    reset_rate_limiter()

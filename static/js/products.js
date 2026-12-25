@@ -99,7 +99,9 @@ async function initSession() {
     document.getElementById("nav-user-role").textContent =
       data.user.role === "owner" ? "İşletme Sahibi" : "Personel";
     return true;
-  } catch {
+  } catch (err) {
+    document.getElementById("nav-business-name").textContent = "Bağlantı Hatası";
+    showToast(err?.message || "Sunucuya bağlanılamadı.", "error");
     return false;
   }
 }
@@ -363,12 +365,29 @@ function openNewProductModal() {
   openModal("product-modal");
 }
 
+function setProductUnitValue(unitValue) {
+  const select = document.getElementById("product-unit");
+  const target = (unitValue || "Adet").trim();
+  const matched = Array.from(select.options).find(
+    (opt) => opt.value.toLowerCase() === target.toLowerCase()
+  );
+  if (matched) {
+    select.value = matched.value;
+    return;
+  }
+  const customOpt = document.createElement("option");
+  customOpt.value = target;
+  customOpt.textContent = target;
+  select.appendChild(customOpt);
+  select.value = target;
+}
+
 function openEditProductModal(product) {
   document.getElementById("product-modal-title").textContent = "Ürünü Düzenle";
   document.getElementById("product-id").value = String(product.id);
   document.getElementById("product-name").value = product.name;
   document.getElementById("product-category").value = product.category_id ? String(product.category_id) : "";
-  document.getElementById("product-unit").value = product.unit;
+  setProductUnitValue(product.unit);
   document.getElementById("product-sku").value = product.sku || "";
   document.getElementById("product-barcode").value = product.barcode || "";
   document.getElementById("product-cost").value = String(product.cost_price);
@@ -675,6 +694,321 @@ function bindEvents() {
   document.getElementById("stock-form").addEventListener("submit", handleStockSubmit);
   document.getElementById("category-form").addEventListener("submit", handleCategorySubmit);
   document.getElementById("inactive-days-select").addEventListener("change", loadInactiveReport);
+
+  bindSmartEntryEvents();
+}
+
+// ---------------------------------------------------------------------------
+// Faz 12: Canlı Barkod Tarayıcı & Sesli AI Ürün Ekleme
+// ---------------------------------------------------------------------------
+
+let html5QrScanner = null;
+let isBarcodeProcessing = false;
+let speechRecognition = null;
+let isVoiceListening = false;
+
+function playBeepSound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.15);
+  } catch {
+    // Ses çalma tarayıcı tarafından engellenirse sessizce devam et
+  }
+}
+
+function setBarcodeAlert(message, level = "warning") {
+  const box = document.getElementById("barcode-status-box");
+  if (!box) return;
+  if (!message) {
+    box.className = "smart-alert-box hidden";
+    box.textContent = "";
+    return;
+  }
+  box.className = `smart-alert-box is-${level}`;
+  box.textContent = message;
+}
+
+async function stopBarcodeScanner() {
+  if (!html5QrScanner) return;
+  try {
+    if (html5QrScanner.isScanning) {
+      await html5QrScanner.stop();
+    }
+    html5QrScanner.clear();
+  } catch {
+    // Kapatma hatası yoksayılır
+  }
+  html5QrScanner = null;
+}
+
+async function closeBarcodeModal() {
+  await stopBarcodeScanner();
+  closeModal("barcode-modal");
+}
+
+function matchCategoryByHint(hint) {
+  if (!hint) return "";
+  const needle = hint.toLowerCase();
+  const matched = state.categories.find(
+    (cat) => cat.name.toLowerCase().includes(needle) || needle.includes(cat.name.toLowerCase())
+  );
+  return matched ? String(matched.id) : "";
+}
+
+async function performBarcodeLookup(rawBarcode) {
+  const barcode = (rawBarcode || "").trim();
+  if (!barcode) {
+    showToast("Lütfen geçerli bir barkod girin.", "error");
+    return;
+  }
+
+  const manualBtn = document.getElementById("btn-barcode-manual-lookup");
+  setLoading(manualBtn, true);
+  try {
+    const data = await apiFetch(`/api/products/barcode-lookup/${encodeURIComponent(barcode)}`);
+    await closeBarcodeModal();
+
+    if (data.source === "local" && data.existing_product) {
+      showToast(data.message, "success");
+      await openStockModal(data.existing_product);
+      document.getElementById("stock-movement-type").value = "in";
+      return;
+    }
+
+    openNewProductModal();
+    document.getElementById("product-barcode").value = data.barcode || barcode;
+
+    if (data.found) {
+      if (data.name) document.getElementById("product-name").value = data.name;
+      setProductUnitValue(data.unit || "Adet");
+      const matchedCatId = matchCategoryByHint(data.category_hint);
+      if (matchedCatId) document.getElementById("product-category").value = matchedCatId;
+      showToast(data.message, "success");
+    } else {
+      showToast(data.message || "Ürün katalogda bulunamadı.", "warning");
+    }
+  } catch (err) {
+    setBarcodeAlert(err.message || "Barkod sorgulanamadı.", "error");
+  } finally {
+    setLoading(manualBtn, false);
+  }
+}
+
+async function openBarcodeModal() {
+  isBarcodeProcessing = false;
+  setBarcodeAlert("");
+  document.getElementById("barcode-manual-input").value = "";
+  openModal("barcode-modal");
+
+  if (typeof window.Html5Qrcode === "undefined") {
+    setBarcodeAlert(
+      "Kamera barkod kütüphanesi yüklenemedi. Aşağıdaki alandan barkodu elle arayabilirsiniz.",
+      "warning"
+    );
+    return;
+  }
+
+  try {
+    html5QrScanner = new window.Html5Qrcode("barcode-reader");
+    await html5QrScanner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 250, height: 150 } },
+      async (decodedText) => {
+        if (isBarcodeProcessing) return;
+        isBarcodeProcessing = true;
+        playBeepSound();
+        await stopBarcodeScanner();
+        await performBarcodeLookup(decodedText);
+      },
+      () => {}
+    );
+  } catch (err) {
+    const msg = String(err?.message || err || "");
+    if (msg.toLowerCase().includes("permission") || msg.toLowerCase().includes("notallowed")) {
+      setBarcodeAlert(
+        "Kamera izni reddedildi. Tarayıcı adres çubuğundan kamera izni verin veya aşağıdan barkodu elle girin.",
+        "error"
+      );
+    } else {
+      setBarcodeAlert(
+        "Cihazda kullanılabilir kamera bulunamadı veya kamera başlatılamadı. Barkodu aşağıdan elle girebilirsiniz.",
+        "warning"
+      );
+    }
+  }
+}
+
+function stopVoiceRecognition() {
+  if (speechRecognition && isVoiceListening) {
+    try {
+      speechRecognition.stop();
+    } catch {
+      // Yoksay
+    }
+  }
+  isVoiceListening = false;
+  const micBtn = document.getElementById("btn-voice-mic");
+  if (micBtn) micBtn.classList.remove("is-listening");
+}
+
+function openVoiceModal() {
+  document.getElementById("voice-transcript-input").value = "";
+  const statusEl = document.getElementById("voice-status-text");
+  const micBtn = document.getElementById("btn-voice-mic");
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRec) {
+    micBtn.disabled = true;
+    statusEl.textContent =
+      "Tarayıcınız ses tanımayı desteklemiyor. Ürün bilgisini aşağıya yazıp 'Metinden Doldur' butonuna basabilirsiniz.";
+  } else {
+    micBtn.disabled = false;
+    statusEl.textContent = "Mikrofona dokunup ürünü söyleyin (Türkçe)";
+  }
+  openModal("voice-modal");
+}
+
+function toggleVoiceListening() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) return;
+
+  if (isVoiceListening) {
+    stopVoiceRecognition();
+    return;
+  }
+
+  const micBtn = document.getElementById("btn-voice-mic");
+  const statusEl = document.getElementById("voice-status-text");
+  const transcriptEl = document.getElementById("voice-transcript-input");
+
+  speechRecognition = new SpeechRec();
+  speechRecognition.lang = "tr-TR";
+  speechRecognition.interimResults = true;
+  speechRecognition.continuous = false;
+
+  speechRecognition.onstart = () => {
+    isVoiceListening = true;
+    micBtn.classList.add("is-listening");
+    statusEl.textContent = "Dinleniyor... Ürünü, miktarı ve fiyatları söyleyin.";
+  };
+
+  speechRecognition.onresult = (event) => {
+    let text = "";
+    for (let i = 0; i < event.results.length; i += 1) {
+      text += event.results[i][0].transcript;
+    }
+    transcriptEl.value = text.trim();
+  };
+
+  speechRecognition.onerror = (event) => {
+    stopVoiceRecognition();
+    if (event.error === "not-allowed") {
+      statusEl.textContent =
+        "Mikrofon izni reddedildi. İzin verin veya metni aşağıya yazarak devam edin.";
+    } else {
+      statusEl.textContent =
+        "Ses algılanamadı. Tekrar deneyin veya metni aşağıya yazın.";
+    }
+  };
+
+  speechRecognition.onend = () => {
+    const hadText = Boolean(transcriptEl.value.trim());
+    stopVoiceRecognition();
+    if (hadText) {
+      statusEl.textContent = "Konuşma alındı, ayrıştırılıyor...";
+      submitVoiceTranscript();
+    } else {
+      statusEl.textContent = "Mikrofona dokunup ürünü söyleyin (Türkçe)";
+    }
+  };
+
+  speechRecognition.start();
+}
+
+async function submitVoiceTranscript() {
+  const text = document.getElementById("voice-transcript-input").value.trim();
+  if (text.length < 2) {
+    showToast("Lütfen önce ürün bilgisini söyleyin veya yazın.", "error");
+    return;
+  }
+
+  const parseBtn = document.getElementById("btn-voice-parse");
+  setLoading(parseBtn, true);
+  try {
+    const parsed = await apiFetch("/api/products/parse-voice", {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    });
+    stopVoiceRecognition();
+    closeModal("voice-modal");
+
+    openNewProductModal();
+    if (parsed.name) document.getElementById("product-name").value = parsed.name;
+    if (parsed.stock_quantity !== null && parsed.stock_quantity !== undefined) {
+      document.getElementById("product-stock").value = String(parsed.stock_quantity);
+    }
+    setProductUnitValue(parsed.unit || "Adet");
+    if (parsed.cost_price !== null && parsed.cost_price !== undefined) {
+      document.getElementById("product-cost").value = String(parsed.cost_price);
+    }
+    if (parsed.sale_price !== null && parsed.sale_price !== undefined) {
+      document.getElementById("product-sale").value = String(parsed.sale_price);
+    }
+    if (parsed.min_stock_level !== null && parsed.min_stock_level !== undefined) {
+      document.getElementById("product-min-stock").value = String(parsed.min_stock_level);
+    }
+    showToast("Bilgiler forma aktarıldı. Kontrol edip kaydedebilirsiniz.", "success");
+  } catch (err) {
+    showToast(err.message || "Metin ayrıştırılamadı.", "error");
+  } finally {
+    setLoading(parseBtn, false);
+  }
+}
+
+function bindSmartEntryEvents() {
+  document.getElementById("btn-open-barcode-scan").addEventListener("click", openBarcodeModal);
+  document.getElementById("btn-open-voice-entry").addEventListener("click", openVoiceModal);
+  document.getElementById("btn-voice-mic").addEventListener("click", toggleVoiceListening);
+  document.getElementById("btn-voice-parse").addEventListener("click", submitVoiceTranscript);
+  document.getElementById("btn-barcode-manual-lookup").addEventListener("click", () => {
+    performBarcodeLookup(document.getElementById("barcode-manual-input").value);
+  });
+  document.getElementById("barcode-manual-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      performBarcodeLookup(e.target.value);
+    }
+  });
+
+  const barcodeCloseBtn = document.querySelector('#barcode-modal [data-close-modal="barcode-modal"]');
+  if (barcodeCloseBtn) {
+    barcodeCloseBtn.addEventListener("click", () => {
+      stopBarcodeScanner();
+    });
+  }
+  const barcodeBackdrop = document.getElementById("barcode-modal");
+  if (barcodeBackdrop) {
+    barcodeBackdrop.addEventListener("click", (e) => {
+      if (e.target === barcodeBackdrop) stopBarcodeScanner();
+    });
+  }
+  const voiceBackdrop = document.getElementById("voice-modal");
+  if (voiceBackdrop) {
+    voiceBackdrop.addEventListener("click", (e) => {
+      if (e.target === voiceBackdrop) stopVoiceRecognition();
+    });
+  }
 }
 
 document.addEventListener("DOMContentLoaded", async () => {

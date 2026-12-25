@@ -1,7 +1,9 @@
 """Business logic for categories, products, critical stock, and stock movements."""
 
 from datetime import datetime, timedelta, timezone
+import re
 
+import httpx
 from fastapi import HTTPException, status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
@@ -9,6 +11,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.models.inventory import Category, Product, StockMovement, StockMovementType
 from app.models.user import User, UserRole
 from app.schemas.inventory import (
+    BarcodeLookupResponse,
     CategoryCreate,
     CategoryUpdate,
     InactiveProductRead,
@@ -541,3 +544,143 @@ def list_inactive_products(
             )
         )
     return results, total
+
+
+_BARCODE_RE = re.compile(r"^[A-Za-z0-9\-_]{4,64}$")
+_OPENFOODFACTS_URL = "https://world.openfoodfacts.org/api/v2/product/{barcode}.json"
+
+
+def _infer_unit_from_quantity(quantity_text: str | None) -> str:
+    """Map an OpenFoodFacts quantity string (e.g. '500 g', '1 L') to a supported Turkish unit."""
+    if not quantity_text:
+        return "Adet"
+    lowered = quantity_text.lower()
+    if "koli" in lowered:
+        return "Koli"
+    if "paket" in lowered or "x" in lowered:
+        return "Paket"
+    if re.search(r"\b\d+(?:[.,]\d+)?\s*(?:kg|kilogram)\b", lowered):
+        return "Kg"
+    if re.search(r"\b\d+(?:[.,]\d+)?\s*(?:l|lt|litre)\b", lowered) and "ml" not in lowered:
+        return "Litre"
+    if re.search(r"\b\d+(?:[.,]\d+)?\s*(?:g|gr|gram)\b", lowered):
+        return "Gram"
+    return "Adet"
+
+
+async def lookup_product_by_barcode(
+    db: Session,
+    business_id: int,
+    barcode: str,
+) -> BarcodeLookupResponse:
+    """Look up a barcode in the business's inventory first, then fall back to OpenFoodFacts."""
+    cleaned = barcode.strip()
+    if not _BARCODE_RE.match(cleaned):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Geçersiz barkod formatı. Barkod 4-64 karakter uzunluğunda harf, rakam veya tire içermelidir.",
+        )
+
+    existing = (
+        db.query(Product)
+        .options(joinedload(Product.category))
+        .filter(
+            Product.business_id == business_id,
+            Product.is_active.is_(True),
+            Product.barcode == cleaned,
+        )
+        .first()
+    )
+    if existing is not None:
+        return BarcodeLookupResponse(
+            found=True,
+            source="local",
+            barcode=cleaned,
+            name=existing.name,
+            category_hint=existing.category.name if existing.category and existing.category.is_active else None,
+            unit=existing.unit,
+            existing_product=_to_product_read(existing),
+            message="Bu barkod işletmenizde zaten kayıtlı. Mevcut ürün stoğunu artırabilirsiniz.",
+        )
+
+    if not (cleaned.isdigit() and 6 <= len(cleaned) <= 18):
+        return BarcodeLookupResponse(
+            found=False,
+            source="none",
+            barcode=cleaned,
+            message="Ürün kataloğunuzda bulunamadı. Bilgileri manuel girebilirsiniz.",
+        )
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=5.0,
+            headers={"User-Agent": "EsnafAI/1.0"},
+        ) as client:
+            resp = await client.get(_OPENFOODFACTS_URL.format(barcode=cleaned))
+        if resp.status_code != 200:
+            return BarcodeLookupResponse(
+                found=False,
+                source="none",
+                barcode=cleaned,
+                message="Ürün bilgisi dış katalogda bulunamadı. Bilgileri manuel girebilirsiniz.",
+            )
+        payload = resp.json()
+    except (httpx.HTTPError, ValueError):
+        return BarcodeLookupResponse(
+            found=False,
+            source="none",
+            barcode=cleaned,
+            message="Katalog servisine şu an ulaşılamıyor. Bilgileri manuel girebilirsiniz.",
+        )
+
+    if not isinstance(payload, dict) or payload.get("status") != 1 or not isinstance(payload.get("product"), dict):
+        return BarcodeLookupResponse(
+            found=False,
+            source="none",
+            barcode=cleaned,
+            message="Barkod katalogda bulunamadı. Bilgileri manuel girebilirsiniz.",
+        )
+
+    product_data = payload["product"]
+    raw_name = str(
+        product_data.get("product_name_tr")
+        or product_data.get("product_name")
+        or product_data.get("generic_name_tr")
+        or product_data.get("generic_name")
+        or ""
+    ).strip()
+    brand_raw = str(product_data.get("brands") or "").split(",")[0].strip()
+    brand = brand_raw[:80] if brand_raw else None
+
+    if brand and raw_name and brand.lower() not in raw_name.lower():
+        display_name = f"{brand} {raw_name}".strip()
+    else:
+        display_name = raw_name or (brand or "")
+
+    if not display_name:
+        return BarcodeLookupResponse(
+            found=False,
+            source="none",
+            barcode=cleaned,
+            message="Barkod bulundu ancak ürün adı bilgisi eksik. Bilgileri manuel girebilirsiniz.",
+        )
+
+    quantity_raw = str(product_data.get("quantity") or "").strip()
+    quantity_text = quantity_raw[:60] if quantity_raw else None
+    unit = _infer_unit_from_quantity(quantity_text)
+
+    categories_raw = str(product_data.get("categories") or "").strip()
+    category_hint = categories_raw.split(",")[0].strip()[:60] if categories_raw else None
+
+    return BarcodeLookupResponse(
+        found=True,
+        source="openfoodfacts",
+        barcode=cleaned,
+        name=display_name[:160],
+        brand=brand,
+        category_hint=category_hint or None,
+        quantity_text=quantity_text,
+        unit=unit,
+        existing_product=None,
+        message="Ürün bilgisi otomatik getirildi. Fiyat ve stok girerek kaydedebilirsiniz.",
+    )

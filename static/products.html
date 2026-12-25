@@ -43,6 +43,12 @@
         <p>Ürünlerinizi yönetin, kritik stokları takip edin ve hareketsiz ürünleri tespit edin.</p>
       </div>
       <div class="header-actions">
+        <button id="btn-open-barcode-scan" type="button" class="btn btn-secondary btn-sm">
+          📷 Kamerayla Barkod Tara
+        </button>
+        <button id="btn-open-voice-entry" type="button" class="btn btn-secondary btn-sm">
+          🎤 Sesle Ürün Ekle
+        </button>
         <button id="btn-open-inactive" type="button" class="btn btn-secondary btn-sm">
           Hareketsiz Ürünler
         </button>
@@ -172,7 +178,16 @@
           </div>
           <div class="form-group">
             <label for="product-unit">Birim *</label>
-            <input id="product-unit" type="text" value="Adet" placeholder="Adet, Kg, Litre..." required />
+            <select id="product-unit" required>
+              <option value="Adet">Adet</option>
+              <option value="Kg">Kg</option>
+              <option value="Gram">Gram</option>
+              <option value="Litre">Litre</option>
+              <option value="Paket">Paket</option>
+              <option value="Koli">Koli</option>
+              <option value="Porsiyon">Porsiyon</option>
+              <option value="Bardak">Bardak</option>
+            </select>
           </div>
         </div>
 
@@ -332,6 +347,73 @@
     </div>
   </div>
 
+  <!-- Barcode Scanner Modal -->
+  <div id="barcode-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="card-title">Kamerayla Barkod Tara</h2>
+        <button type="button" class="modal-close" data-close-modal="barcode-modal">&times;</button>
+      </div>
+
+      <p class="card-subtitle">
+        Ürün barkodunu kameraya tutun. Okunduğunda ürün bilgileri otomatik getirilir.
+      </p>
+
+      <div id="barcode-status-box" class="smart-alert-box hidden"></div>
+
+      <div id="barcode-reader" class="barcode-reader-box"></div>
+
+      <div class="barcode-manual-row">
+        <div class="form-group" style="flex: 1;">
+          <label for="barcode-manual-input">Veya Barkodu Elle Girin</label>
+          <input id="barcode-manual-input" type="text" placeholder="Örn: 8690504012345" autocomplete="off" />
+        </div>
+        <button id="btn-barcode-manual-lookup" type="button" class="btn btn-primary btn-sm">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Barkodu Ara</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Voice Product Entry Modal -->
+  <div id="voice-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="card-title">Sesle Ürün Ekle</h2>
+        <button type="button" class="modal-close" data-close-modal="voice-modal">&times;</button>
+      </div>
+
+      <div class="voice-mic-wrap">
+        <button id="btn-voice-mic" type="button" class="voice-mic-btn" aria-label="Mikrofonu Başlat">
+          🎤
+        </button>
+        <p id="voice-status-text" class="voice-status-text">
+          Mikrofona dokunup ürünü söyleyin (Türkçe)
+        </p>
+      </div>
+
+      <div class="form-group">
+        <label for="voice-transcript-input">Algılanan / Girilen Komut</label>
+        <textarea
+          id="voice-transcript-input"
+          rows="3"
+          placeholder="Örn: 30 adet Ülker çikolatalı gofret ekle, alış 8 lira, satış 12 lira, kritik stok 10"
+        ></textarea>
+      </div>
+
+      <p class="voice-examples">
+        Örnek: <em>"15 tane Sütaş süt alış 25 satış 35"</em> veya <em>"5 kilo domates ekle alış 20 satış 35 kritik 3"</em>
+      </p>
+
+      <button id="btn-voice-parse" type="button" class="btn btn-primary" style="width: 100%; margin-top: var(--space-sm);">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Metinden Doldur</span>
+      </button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="/static/js/products.js"></script>
 </body>
 </html>

@@ -23,6 +23,15 @@ function showToast(message, type = "success") {
   }, 4000);
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 function formatCurrency(value) {
   const num = Number(value || 0);
   return `${num.toLocaleString("tr-TR", {
@@ -137,8 +146,8 @@ function renderForecast(data) {
       return `
         <div class="forecast-row">
           <div class="forecast-row-meta">
-            <strong>${point.day_name}</strong>
-            <span>${point.date}</span>
+            <strong>${escapeHtml(point.day_name)}</strong>
+            <span>${escapeHtml(point.date)}</span>
           </div>
           <div class="forecast-bar-track">
             <div class="forecast-bar-fill" style="width: ${widthPct}%"></div>
@@ -182,35 +191,35 @@ function renderReorderSuggestions(data) {
           : "Sipariş gerekmiyor";
 
       return `
-        <article class="reorder-card reorder-card--${item.urgency}">
+        <article class="reorder-card reorder-card--${escapeHtml(item.urgency)}">
           <div class="reorder-card-header">
             <div>
-              <h3>${item.product_name}</h3>
-              <span class="reorder-sku">${item.sku ? `SKU: ${item.sku}` : "SKU yok"}</span>
+              <h3>${escapeHtml(item.product_name)}</h3>
+              <span class="reorder-sku">${item.sku ? `SKU: ${escapeHtml(item.sku)}` : "SKU yok"}</span>
             </div>
-            <span class="stock-badge ${badgeClass}">${item.urgency_label}</span>
+            <span class="stock-badge ${badgeClass}">${escapeHtml(item.urgency_label)}</span>
           </div>
 
           <div class="reorder-metrics">
             <div>
               <span>Mevcut Stok</span>
-              <strong>${item.current_stock} ${item.unit}</strong>
+              <strong>${escapeHtml(item.current_stock)} ${escapeHtml(item.unit)}</strong>
             </div>
             <div>
               <span>Günlük Hız</span>
-              <strong>${item.daily_sales_velocity.toFixed(2)} ${item.unit}/gün</strong>
+              <strong>${item.daily_sales_velocity.toFixed(2)} ${escapeHtml(item.unit)}/gün</strong>
             </div>
             <div>
               <span>Tükenme Süresi</span>
-              <strong>${stockoutText}</strong>
+              <strong>${escapeHtml(stockoutText)}</strong>
             </div>
             <div>
               <span>Önerilen Sipariş</span>
-              <strong class="reorder-qty">${orderText}</strong>
+              <strong class="reorder-qty">${escapeHtml(orderText)}</strong>
             </div>
           </div>
 
-          <p class="reorder-reason">${item.reason}</p>
+          <p class="reorder-reason">${escapeHtml(item.reason)}</p>
         </article>
       `;
     })
@@ -241,12 +250,12 @@ function renderCustomerSegments(data) {
         <article class="customer-ml-card">
           <div class="customer-ml-card-top">
             <div>
-              <strong>${c.full_name}</strong>
-              <div class="customer-ml-meta">${c.phone || "Telefon yok"}</div>
+              <strong>${escapeHtml(c.full_name)}</strong>
+              <div class="customer-ml-meta">${escapeHtml(c.phone || "Telefon yok")}</div>
             </div>
-            <span class="stock-badge ${badgeClass}">${c.segment_label}</span>
+            <span class="stock-badge ${badgeClass}">${escapeHtml(c.segment_label)}</span>
           </div>
-          <div class="customer-ml-meta">${c.rfm_summary}</div>
+          <div class="customer-ml-meta">${escapeHtml(c.rfm_summary)}</div>
         </article>
       `;
     })
@@ -278,21 +287,21 @@ function renderChurnRisk(data) {
         <article class="customer-ml-card">
           <div class="customer-ml-card-top">
             <div>
-              <strong>${item.full_name}</strong>
-              <div class="customer-ml-meta">Son alışveriş: ${item.recency_days} gün önce • ${item.frequency} işlem</div>
+              <strong>${escapeHtml(item.full_name)}</strong>
+              <div class="customer-ml-meta">Son alışveriş: ${escapeHtml(item.recency_days)} gün önce • ${escapeHtml(item.frequency)} işlem</div>
             </div>
-            <span class="stock-badge ${badgeClass}">${item.risk_label} (%${pct})</span>
+            <span class="stock-badge ${badgeClass}">${escapeHtml(item.risk_label)} (%${pct})</span>
           </div>
           <div class="churn-bar-track">
-            <div class="churn-bar-fill churn-bar-fill--${item.risk_level}" style="width: ${Math.max(4, pct)}%"></div>
+            <div class="churn-bar-fill churn-bar-fill--${escapeHtml(item.risk_level)}" style="width: ${Math.max(4, pct)}%"></div>
           </div>
-          <div class="customer-ml-meta"><strong>Öneri:</strong> ${item.recommended_action}</div>
+          <div class="customer-ml-meta"><strong>Öneri:</strong> ${escapeHtml(item.recommended_action)}</div>
           <div class="campaign-box">
-            <span>${item.campaign_message}</span>
+            <span>${escapeHtml(item.campaign_message)}</span>
             <button
               type="button"
               class="btn btn-secondary btn-sm copy-campaign-btn"
-              data-message="${item.campaign_message.replace(/"/g, "&quot;")}"
+              data-message="${escapeHtml(item.campaign_message)}"
               style="align-self: flex-start;"
             >
               Mesajı Kopyala
@@ -428,7 +437,7 @@ async function loadSimulationProducts() {
   select.innerHTML = products
     .map(
       (p) =>
-        `<option value="${p.id}">${p.name} (${formatCurrency(p.sale_price)})</option>`
+        `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${escapeHtml(formatCurrency(p.sale_price))})</option>`
     )
     .join("");
   await runPriceSimulation();

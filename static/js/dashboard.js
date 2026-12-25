@@ -54,6 +54,14 @@ function escapeHtml(value) {
     .replaceAll("'", "&#39;");
 }
 
+function sanitizeUrl(url) {
+  const value = String(url ?? "").trim();
+  if ((value.startsWith("/") && !value.startsWith("//")) || /^https?:\/\//i.test(value)) {
+    return value;
+  }
+  return "#";
+}
+
 async function apiFetch(url, options = {}) {
   const token = getToken();
   if (!token) {
@@ -381,7 +389,7 @@ function renderNotifications() {
             <strong class="notif-item-title">${escapeHtml(item.title)}</strong>
             <p class="notif-item-message">${escapeHtml(item.message)}</p>
           </div>
-          <a href="${escapeHtml(item.action_url)}" class="btn btn-secondary btn-sm notif-action-btn">
+          <a href="${escapeHtml(sanitizeUrl(item.action_url))}" class="btn btn-secondary btn-sm notif-action-btn">
             ${escapeHtml(item.action_label)}
           </a>
         </article>
@@ -532,6 +540,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   initNotificationFilters();
+
+  document.querySelectorAll(".kpi-card[data-href]").forEach((card) => {
+    const navigate = () => {
+      const target = sanitizeUrl(card.getAttribute("data-href"));
+      if (target && target !== "#") {
+        window.location.href = target;
+      }
+    };
+    card.addEventListener("click", navigate);
+    card.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        navigate();
+      }
+    });
+  });
 
   const ok = await loadCurrentUser();
   if (ok) {

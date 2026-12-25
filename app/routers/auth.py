@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import get_current_business_id, get_current_user, require_owner
+from app.core.rate_limit import rate_limit
 from app.models.user import User
 from app.schemas.auth import (
     AuthMeResponse,
@@ -29,6 +30,7 @@ router = APIRouter(prefix="/api/auth", tags=["Kimlik Doğrulama"])
     response_model=TokenResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Yeni işletme ve işletme sahibi kaydı",
+    dependencies=[Depends(rate_limit("auth_register", max_requests=5, window_seconds=60))],
 )
 def register(
     payload: BusinessRegisterRequest,
@@ -41,6 +43,7 @@ def register(
     "/login",
     response_model=TokenResponse,
     summary="E-posta ve parola ile giriş",
+    dependencies=[Depends(rate_limit("auth_login", max_requests=10, window_seconds=60))],
 )
 def login(
     payload: UserLoginRequest,

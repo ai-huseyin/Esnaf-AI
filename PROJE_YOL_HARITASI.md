@@ -8,9 +8,9 @@
 
 ## 📌 Yol Haritası Çalışma Prensibi (Token Dostu Modüler Mimari)
 
-Bu yol haritası, yapay zekâ asistanlarıyla (Cursor, Claude, Gemini, ChatGPT vb.) geliştirme yaparken **bağlam (context) şişmesini önlemek** ve kod kalitesini en üst düzeyde tutmak için **10 bağımsız faza** bölünmüştür:
+Bu yol haritası, yapay zekâ asistanlarıyla (Cursor, Claude, Gemini, ChatGPT vb.) geliştirme yaparken **bağlam (context) şişmesini önlemek** ve kod kalitesini en üst düzeyde tutmak için **11 bağımsız faza** bölünmüştür:
 
-- Her fazın detaylı teknik görevleri kendi ayrı dosyasında (`roadmap/faz-1.md` – `roadmap/faz-10.md`) tutulur.
+- Her fazın detaylı teknik görevleri kendi ayrı dosyasında (`roadmap/faz-1.md` – `roadmap/faz-11.md`) tutulur.
 - Her faz, yapay zekâ asistanında **ayrı bir sohbet (chat)** oturumunda, yalnızca ilgili faz dosyası ve kural dosyası verilerek yürütülür.
 - Bir faz yerel ortamda hatasız çalıştırılıp test edilmeden ve GitHub'a düzenli commit atılmadan sonraki faza geçilmez.
 
@@ -69,7 +69,7 @@ Tüm fazlarda ve `.cursor/rules/esnaf-ai-rules.mdc` kural dosyasında aşağıda
 
 ---
 
-## 📋 10 Fazlı Geliştirme Yol Haritası (TODO)
+## 📋 11 Fazlı Geliştirme Yol Haritası (TODO)
 
 ### 🔹 Faz 1: Proje Altyapısı, MySQL Veritabanı Şeması ve Güvenli Kimlik Doğrulama
 > Detaylı faz dosyası: [`roadmap/faz-1.md`](roadmap/faz-1.md)
@@ -160,6 +160,24 @@ Tüm fazlarda ve `.cursor/rules/esnaf-ai-rules.mdc` kural dosyasında aşağıda
   - Yetersiz veriyle ML tahmin isteği (güvenli yedek/fallback mesajı)
 - [x] Yavaş SQL sorgularının ve arayüz yüklenme hızlarının kontrol edilip iyileştirilmesi.
 - [x] `README.md`, `PROJE_MAKALESI.md` ve `PROJE_YOL_HARITASI.md` final güncellemeleri.
+
+### 🔹 Faz 11: Kapsamlı Güvenlik Sertleştirme ve Siber Saldırı Koruması (Security Hardening)
+> Detaylı faz dosyası: [`roadmap/faz-11.md`](roadmap/faz-11.md)
+- [x] `roadmap/faz-11.md` ve `PROJE_YOL_HARITASI.md` güvenlik fazı belgelendirmesinin tamamlanması.
+- [x] Parola politikası, sabit `HS256` JWT doğrulaması ve IP/kullanıcı bazlı Rate Limiting (`429`) uygulanması.
+- [x] Tüm modüllerde `get_current_user` ve JWT tabanlı `business_id` izolasyonunun (IDOR/BOLA) doğrulanması.
+- [x] SQLi, Frontend XSS (`escapeHtml` / `textContent`), Excel Formula Injection ve Command Injection korumalarının uygulanması.
+- [x] Fiş OCR yüklemelerinde magic bytes, 5 MB boyut sınırı, UUID dosya adı, `MAX_IMAGE_PIXELS` ve EXIF temizliğinin uygulanması.
+- [x] Security Headers Middleware (CSP dahil), `.env` tabanlı CORS, Max Request Body Size, global `500` hata yakalayıcı ve log maskelemenin eklenmesi.
+- [x] `tests/test_security.py` ile tüm güvenlik senaryolarının test edilip doğrulanması.
+
+### 🔹 Faz 12: Akıllı Ürün Giriş Otomasyonu (Canlı Barkod Okuyucu & Sesli AI Stok Ekleme)
+> Detaylı faz dosyası: [`roadmap/faz-12.md`](roadmap/faz-12.md)
+- [x] `roadmap/faz-12.md` ve `PROJE_YOL_HARITASI.md` belgelendirmesinin tamamlanması.
+- [x] `/products` `Failed to fetch` düzeltmesi, `Permissions-Policy` (`camera=(self), microphone=(self)`), CSP (`script-src` / `connect-src`) ve seçilebilir birim listesi güncellemeleri.
+- [x] `GET /api/products/barcode-lookup/{barcode}` (yerel DB + OpenFoodFacts proxy) ucu ve `html5-qrcode` canlı kamera barkod tarama modalının geliştirilmesi.
+- [x] `POST /api/products/parse-voice` Türkçe doğal dil ayrıştırıcı ve `Web Speech API` (+ metin yedek modu) sesli ürün ekleme arayüzünün geliştirilmesi.
+- [x] Barkod lookup ve sesli ayrıştırıcı birim testlerinin yazılıp tüm test paketinin doğrulanması.
 
 ---
 

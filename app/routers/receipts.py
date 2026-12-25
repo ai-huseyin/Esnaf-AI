@@ -6,8 +6,10 @@ from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.deps import get_current_business_id, get_current_user
+from app.core.rate_limit import rate_limit
 from app.models.user import User
 from app.schemas.receipt import (
     ReceiptListResponse,
@@ -24,6 +26,7 @@ router = APIRouter(prefix="/api/receipts", tags=["Fiş OCR"])
     "/scan",
     response_model=ReceiptRead,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit("receipt_scan", max_requests=10, window_seconds=60))],
 )
 async def scan_receipt(
     file: UploadFile = File(...),
@@ -31,7 +34,7 @@ async def scan_receipt(
     db: Session = Depends(get_db),
 ) -> ReceiptRead:
     """Upload a receipt image, preprocess with Pillow, run Tesseract OCR, and extract fields."""
-    content = await file.read()
+    content = await file.read(settings.MAX_RECEIPT_SIZE_BYTES + 1)
     stored_filename, mime_type, original_filename, saved_path, ocr_result = await asyncio.to_thread(
         receipt_service.process_upload_and_ocr,
         current_user.business_id,

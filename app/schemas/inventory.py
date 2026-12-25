@@ -282,3 +282,45 @@ class InactiveProductsResponse(BaseModel):
     limit: int
     offset: int
     days_threshold: int
+
+
+class BarcodeLookupResponse(BaseModel):
+    """Response for barcode lookup (local inventory first, then OpenFoodFacts)."""
+
+    found: bool
+    source: Literal["local", "openfoodfacts", "none"]
+    barcode: str
+    name: str | None = None
+    brand: str | None = None
+    category_hint: str | None = None
+    quantity_text: str | None = None
+    unit: str = "Adet"
+    existing_product: ProductRead | None = None
+    message: str
+
+
+class VoiceParseRequest(BaseModel):
+    """Payload for parsing Turkish voice transcript into product fields."""
+
+    text: str = Field(..., min_length=2, max_length=500)
+
+    @field_validator("text")
+    @classmethod
+    def validate_text(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Lütfen ürün bilgisini içeren en az 2 karakterlik bir metin girin.")
+        return cleaned
+
+
+class VoiceParseResponse(BaseModel):
+    """Structured product fields extracted from a Turkish voice transcript."""
+
+    raw_text: str
+    name: str | None = None
+    stock_quantity: int | None = None
+    unit: str = "Adet"
+    cost_price: float | None = None
+    sale_price: float | None = None
+    min_stock_level: int | None = None
+    notes: list[str] = Field(default_factory=list)

@@ -6,6 +6,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from io import BytesIO
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape as xml_escape
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -304,8 +305,9 @@ def generate_pdf_report(
         return tbl
 
     kpis = data["kpis"]
+    safe_business_name = xml_escape(str(data["business_name"]))
     elements: list[Any] = [
-        Paragraph(f"{data['business_name']} — İşletme Performans Raporu", title_style),
+        Paragraph(f"{safe_business_name} — İşletme Performans Raporu", title_style),
         Paragraph(
             f"Tarih Aralığı: {resolved_start.strftime('%d.%m.%Y')} - {resolved_end.strftime('%d.%m.%Y')} "
             f"| Oluşturulma: {datetime.now(timezone.utc).strftime('%d.%m.%Y %H:%M')} UTC",
@@ -389,6 +391,23 @@ def generate_pdf_report(
     return buffer.getvalue(), filename
 
 
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _sanitize_excel_cell(value: Any) -> Any:
+    """Prevent CSV/Excel Formula Injection by prefixing dangerous leading chars."""
+    if isinstance(value, str):
+        stripped = value.lstrip()
+        if stripped.startswith(_FORMULA_PREFIXES) and stripped != "-":
+            return f"'{value}"
+    return value
+
+
+def _append_safe_row(ws: Any, row: list[Any]) -> None:
+    """Append a row to an openpyxl worksheet after formula-injection sanitization."""
+    ws.append([_sanitize_excel_cell(cell) for cell in row])
+
+
 def _style_excel_sheet(ws: Any, headers: list[str]) -> None:
     """Apply dark header styling, freeze pane, and auto-fit column widths."""
     header_fill = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")
@@ -447,7 +466,7 @@ def generate_excel_report(
         ("Aktif Müşteri Sayısı", kpis["active_customer_count"]),
     ]
     for row in summary_rows:
-        ws_summary.append(list(row))
+        _append_safe_row(ws_summary, list(row))
     _autofit_columns(ws_summary)
 
     # Sheet 2: Ürünler ve Stok
@@ -469,7 +488,8 @@ def generate_excel_report(
     )
     for prod in data["products"]:
         status_label = "Kritik" if prod.stock_quantity <= prod.min_stock_level else "Yeterli"
-        ws_products.append(
+        _append_safe_row(
+            ws_products,
             [
                 prod.id,
                 prod.name,
@@ -481,7 +501,7 @@ def generate_excel_report(
                 prod.stock_quantity,
                 prod.min_stock_level,
                 status_label,
-            ]
+            ],
         )
     _autofit_columns(ws_products)
 
@@ -501,7 +521,8 @@ def generate_excel_report(
         ],
     )
     for sale in data["sales"]:
-        ws_sales.append(
+        _append_safe_row(
+            ws_sales,
             [
                 sale.id,
                 _format_dt_tr(sale.sale_date),
@@ -511,7 +532,7 @@ def generate_excel_report(
                 float(sale.discount_amount or 0),
                 float(sale.final_amount or 0),
                 sale.note or "-",
-            ]
+            ],
         )
     _autofit_columns(ws_sales)
 
@@ -522,7 +543,8 @@ def generate_excel_report(
         ["Gider ID", "Tarih", "Başlık", "Kategori", "Ödeme Yöntemi", "Tutar (TL)", "Not"],
     )
     for exp in data["expenses"]:
-        ws_finance.append(
+        _append_safe_row(
+            ws_finance,
             [
                 exp.id,
                 _format_dt_tr(exp.expense_date),
@@ -531,7 +553,7 @@ def generate_excel_report(
                 PAYMENT_METHOD_TR.get(exp.payment_method, str(exp.payment_method.value)),
                 float(exp.amount or 0),
                 exp.notes or "-",
-            ]
+            ],
         )
     _autofit_columns(ws_finance)
 

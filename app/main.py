@@ -5,11 +5,14 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.core.config import settings
 from app.core.database import Base, engine
+from app.core.logging_utils import get_security_logger
 from app.models import Business, Category, Customer, Expense, CashFlowLog, Product, Receipt, Sale, SaleItem, StockMovement, User  # noqa: F401 - register ORM metadata
 from app.routers.assistant import router as assistant_router
 from app.routers.auth import router as auth_router
@@ -23,6 +26,52 @@ from app.routers.sales import router as sales_router
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
+security_logger = get_security_logger()
+
+CSP_POLICY = (
+    "default-src 'self'; "
+    "script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "font-src 'self' https://fonts.gstatic.com data:; "
+    "img-src 'self' data: blob:; "
+    "connect-src 'self' http://127.0.0.1:8000 http://localhost:8000; "
+    "object-src 'none'; "
+    "base-uri 'self'; "
+    "frame-ancestors 'none'"
+)
+
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """Attach standard HTTP security headers and CSP to all responses."""
+
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "camera=(self), microphone=(self), geolocation=()"
+        response.headers["Content-Security-Policy"] = CSP_POLICY
+        return response
+
+
+class MaxBodySizeMiddleware(BaseHTTPMiddleware):
+    """Reject oversized HTTP request bodies early based on Content-Length."""
+
+    async def dispatch(self, request: Request, call_next):
+        content_length = request.headers.get("content-length")
+        if content_length:
+            try:
+                if int(content_length) > settings.MAX_REQUEST_BODY_BYTES:
+                    return JSONResponse(
+                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                        content={"detail": "İstek boyutu izin verilen sınırı aşıyor."},
+                    )
+            except ValueError:
+                return JSONResponse(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    content={"detail": "Geçersiz Content-Length başlığı."},
+                )
+        return await call_next(request)
 
 
 @asynccontextmanager
@@ -37,7 +86,38 @@ app = FastAPI(
     description="Yapay Zekâ Destekli Akıllı İşletme Yönetim ve Karar Destek Platformu",
     version="0.1.0",
     lifespan=lifespan,
+    docs_url=None if settings.is_production and not settings.DEBUG else "/docs",
+    redoc_url=None if settings.is_production and not settings.DEBUG else "/redoc",
+    openapi_url=None if settings.is_production and not settings.DEBUG else "/openapi.json",
 )
+
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(MaxBodySizeMiddleware)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+
+@app.exception_handler(Exception)
+async def global_exception_handler(
+    request: Request,
+    exc: Exception,
+) -> JSONResponse:
+    """Catch unhandled exceptions without leaking tracebacks, SQL, or file paths."""
+    security_logger.error(
+        "Unhandled server error on %s %s: %s",
+        request.method,
+        request.url.path,
+        exc.__class__.__name__,
+    )
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "Beklenmeyen bir sunucu hatası oluştu. Lütfen daha sonra tekrar deneyin."},
+    )
 
 
 @app.exception_handler(RequestValidationError)
